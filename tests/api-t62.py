@@ -20,7 +20,7 @@ ob=query("SELECT * FROM email_outbox WHERE subject LIKE 'Reset%' ORDER BY id DES
 ok("reset email logged", ob is not None and "reset-password?token=" in ob["body"])
 ok("no mail for unknown", query("SELECT COUNT(*) n FROM email_outbox WHERE to_email='nobody@t.com'",one=True)["n"]==0)
 t=re.search(r"token=(\S+)",ob["body"]).group(1)
-ok("weak pw rejected", requests.post(B+"/auth/reset-password",json={"token":t,"new_password":"onlyletters"}).status_code==400)
+ok("weak pw rejected", requests.post(B+"/auth/reset-password",json={"token":t,"new_password":"onlyletters"}).status_code in (400,422))
 ok("bad token rejected", requests.post(B+"/auth/reset-password",json={"token":"z"*30,"new_password":"New@12345"}).status_code==400)
 ok("reset ok", requests.post(B+"/auth/reset-password",json={"token":t,"new_password":"New@12345"}).status_code==200)
 ok("reset single use", requests.post(B+"/auth/reset-password",json={"token":t,"new_password":"Other@12345"}).status_code==400)

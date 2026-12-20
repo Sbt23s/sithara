@@ -25,7 +25,7 @@ ok("delete payment", requests.delete(B+f"/payments/{h[0]['id']}",headers=H).stat
 e=dict(pol,premium_amount=1200,policy_number="PAY-1-X",coverage_amount=600000)
 ok("edit policy", requests.put(B+f"/policies/{pid}",json=e,headers=H).status_code==200)
 got=[x for x in requests.get(B+"/policies",headers=H).json() if x["id"]==pid][0]; ok("edit persisted", got["policy_number"]=="PAY-1-X" and float(got["premium_amount"])==1200)
-ok("edit: end before start rejected", requests.put(B+f"/policies/{pid}",json=dict(e,end_date="2026-01-01"),headers=H).status_code==400)
+ok("edit: end before start rejected", requests.put(B+f"/policies/{pid}",json=dict(e,end_date="2026-01-01"),headers=H).status_code in (400,422))
 other=requests.post(B+"/policies",json=dict(pol,policy_number="PAY-2"),headers=H).json()["id"]
 ok("edit: duplicate number rejected", requests.put(B+f"/policies/{pid}",json=dict(e,policy_number="PAY-2"),headers=H).status_code==409)
 ok("edit someone else's policy 404", requests.put(B+f"/policies/{pid}",json=e,headers=RV).status_code==404)

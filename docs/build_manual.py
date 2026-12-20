@@ -96,7 +96,8 @@ table([["Chapter", "What you will find"],
        ["12. Roles, pages and effects", "What every role can do, what every page does, where each change shows up, and how to test it"],
        ["13. What the application is for and how to test it by hand", "Purpose of every feature, 13 hand-test scenarios with expected results, test data and automated test commands"],
        ["14. New AI features (v1.2)", "Policy document reading (OCR) step by step, duplicate bill detection, claim description check, AI family insights + PDF, F1-score and confusion matrix, 'why this score' explanation, claim forecast, company verification history"],
-       ["15. ML Model page: step by step", "Every card of the Admin > ML Model page explained and used step by step: live model, versions, F1 and confusion matrix, training from reviewer decisions and CSV, activate and rollback, simulator, monitor, forecast, auto-learning, what the numbers mean"]], [45, 125])
+       ["15. ML Model page: step by step", "Every card of the Admin > ML Model page explained and used step by step: live model, versions, F1 and confusion matrix, training from reviewer decisions and CSV, activate and rollback, simulator, monitor, forecast, auto-learning, what the numbers mean"],
+       ["16. Input rules and error messages", "What every input box accepts, why a value is refused, and the exact message shown, for all pages"]], [45, 125])
 pb()
 
 # =============================================================== 1
@@ -485,7 +486,7 @@ table([["#", "Do this", "Expected"],
        ["29", "Users & Roles: disable a user, then try to sign in as that user", "Sign-in refused; Enable restores it"],
        ["30", "Audit Log", "All of the above are listed"]], [8, 100, 62])
 h2("7.5 Automated test results (summary)")
-p("All suites were run on a separate test database with a freshly built system on 20 December 2026. Total: <b>241 API / unit checks and 288 browser checks, all passing</b>, plus a 15-check ML page test and the 19-step ML walkthrough.")
+p("All suites were run on a separate test database with a freshly built system on 20 December 2026. Total: <b>315 API / unit checks and 288 browser checks, all passing</b>, plus a 15-check ML page test and the 19-step ML walkthrough.")
 table([["Test suite", "Result"],
        ["Browser: customer (sign-in, family, policies, dashboard)", "34 / 34"],
        ["Browser: customer claims, uploads, notifications, profile", "42 / 42"],
@@ -493,6 +494,7 @@ table([["Test suite", "Result"],
        ["Browser: every page for every role (public, customer, reviewer, admin): loads, no JavaScript errors, full-screen width, access blocked correctly, settings live, PDF, sign out", "117 / 117"],
        ["Browser: ML Model page and reviewer fraud choice", "15 / 15"],
        ["Browser: v1.2 features (scanned policy read and confirm, duplicate bill, AI Insights + PDF, F1 and matrix, company history)", "17 / 17"],
+       ["API: input validation (every box on every form: bad values refused with a clear message, good values accepted and cleaned)", "74 / 74"],
        ["API: v1.2 features (document reading, duplicate invoice and file, description check, insights, F1 and matrix, explanation, forecast, company history)", "73 / 73"],
        ["Browser: 19-step ML walkthrough (customer, reviewer, admin, new model used at once, CSV, rollback)", "All steps passed"],
        ["API: authentication, verification, password reset, rate limit", "18 / 18"],
@@ -898,9 +900,55 @@ table([["Message", "What to do"],
        ["Accuracy is low: this data may not contain enough signal. Compare before activating.", "Use a better dataset; keep the current live model."],
        ["Rule-based fallback", "Train or activate a model; scoring continues with simple rules meanwhile."]], [70, 100])
 
+
+pb()
+h1("16. Input rules and error messages")
+shot("p13_validation", "Figure 16.1: Register form with wrong values. Each box explains the problem. Letters typed in the mobile box are removed automatically.", 105)
+p("Every input box in ClaimGuard is checked twice: first in the browser (instant message under the box, nothing is sent), then again on the server (nobody can bypass the rules). Messages are written in plain words and always say <b>what is wrong and how to fix it</b>. Extra spaces are removed automatically. If several boxes are wrong, each shows its own message and the top message says how many more issues exist.")
+h2("16.1 Accounts and sign-in")
+table([["Box", "Rule", "Message you will see"],
+       ["Full name", "2 to 100 characters; letters, spaces and . ' - only; no digits or symbols like @ # < >", "Full name can contain only letters, spaces and . ' -"],
+       ["Email", "Valid address such as name@example.com; saved in lower case", "Enter a valid email address (for example name@example.com)."],
+       ["Mobile number", "Exactly 10 digits, starting with 6, 7, 8 or 9. Letters cannot be typed", "Mobile number must be exactly 10 digits (you typed 9)."],
+       ["Password (new)", "8 to 72 characters, letters AND numbers, no space at the start or end, not a common password such as password1", "Password must contain both letters and numbers. / Password is too common."],
+       ["Confirm password", "Must match the password", "Passwords do not match."],
+       ["Sign-in", "Email format is checked before sending; wrong details never say which part is wrong", "Invalid email or password"],
+       ["Forgot password", "Valid email; the answer is the same whether or not the email is registered", "If this email is registered, a reset link has been sent."]], [30, 80, 60])
+h2("16.2 Family, policies and premium payments")
+table([["Box", "Rule", "Message you will see"],
+       ["Family member name / Relation", "Same as full name; relation 2 to 30 letters", "Full name is required."],
+       ["Date of birth", "Not in the future, not more than 120 years ago, a real date", "Date of birth cannot be in the future."],
+       ["Policy number", "3 to 60 characters: letters, numbers, - and / ; saved in capitals; must be unique", "Policy number can contain only letters, numbers, - and / (3 to 60 characters). / Policy number already exists"],
+       ["Start / End date", "End after start; start not before 1990; period not over 100 years", "End date must be after the start date"],
+       ["Premium / Coverage", "Numbers above 0; premium cannot be more than the coverage", "Premium per instalment cannot be more than the coverage amount. Please check both amounts."],
+       ["Nominee (Life)", "A person name (letters only)", "Nominee can contain only letters, spaces and . ' -"],
+       ["Vehicle number (Vehicle)", "Indian format such as TN38AB1234 (spaces and dashes are removed, saved in capitals)", "Enter a valid registration number (example: TN38AB1234)."],
+       ["Property address", "At least 5 characters", "Enter the property address (at least 5 characters)."],
+       ["Payment amount / date", "Amount above 0 and at most Rs. 10,00,00,000; date not in the future and not before the policy start", "Payment date cannot be in the future."],
+       ["Reference / receipt no.", "Optional, up to 60 characters", "Reference number must be at most 60 characters"]], [38, 74, 58])
+h2("16.3 Claims and documents")
+table([["Box", "Rule", "Message you will see"],
+       ["Policy", "Must be one of your active policies", "Choose the policy."],
+       ["Claim amount", "Above 0, at most Rs. 100 crore, and not more than the available coverage", "This is more than the available coverage (Rs. 4,65,600)."],
+       ["Incident date", "Not in the future and inside the policy period", "The incident date cannot be in the future."],
+       ["Reason", "5 to 500 characters (spaces do not count)", "Describe the reason (at least 5 characters)."],
+       ["Invoice / bill number", "Optional; letters, numbers, - and /", "Invoice number can contain only letters, numbers, - and / (3 to 60 characters)."],
+       ["Document", "PDF, JPG or PNG, within the size limit, and the file must really be that type", "File is larger than 5 MB / File content does not match its extension"]], [38, 74, 58])
+h2("16.4 Reviewer and administrator pages")
+table([["Box", "Rule", "Message you will see"],
+       ["Reject reason / note", "Up to 500 characters; High-risk approval needs the minimum note length from Settings", "High-risk claims need a reviewer note (min 10 characters) before approval / A reason (min 5 characters) is required to reject a claim"],
+       ["Fraud / other reason (Reject)", "Must be chosen when rejecting", "When rejecting, say whether the claim is fraud or rejected for another reason"],
+       ["Company name", "2 to 150 characters, unique", "A company with this name already exists"],
+       ["Registration number", "Required to mark Verified; up to 60 characters", "Add the registration number before marking a company as Verified"],
+       ["Website", "Must start with http:// or https:// and be a real address", "Website must start with http:// or https:// and be a real address."],
+       ["Unverified reason", "At least 5 characters", "Give a reason (min 5 characters) when marking a company as Unverified"],
+       ["System Settings numbers", "Each setting has a minimum and maximum shown next to it; a bad value is refused and nothing is saved", "Low risk up to score must be between 5 and 60"],
+       ["Simulator and CSV", "Positive amounts; CSV must use the template columns, dates as YYYY-MM-DD and is_fraud 0 or 1", "Missing columns: ... Download the template to see the required columns."]], [38, 74, 58])
+tip("If you ever see a message that is not clear, note the page and the box and tell the administrator: every message in the application is meant to say what to correct.")
+
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 8); c.setFillColor(GREY)
-    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.2")
+    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.3")
     c.drawRightString(190 * mm, 10 * mm, "Page %d" % d.page); c.restoreState()
 
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=16 * mm, bottomMargin=17 * mm,
