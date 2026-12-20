@@ -1,0 +1,3 @@
+project-includes = ["app"]
+search-path = ["."]
+python-interpreter-path = "venv/Scripts/python.exe"

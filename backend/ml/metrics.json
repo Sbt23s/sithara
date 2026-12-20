@@ -1,0 +1,43 @@
+{
+  "version": "v1",
+  "trained_at": "2026-12-20 21:00:59",
+  "source": "synthetic",
+  "data": "synthetic",
+  "samples": 6000,
+  "fraud_share": 0.105,
+  "rf_auc": 0.853,
+  "lr_auc": 0.813,
+  "cv_auc": 0.813,
+  "flag_threshold": 30,
+  "precision_at_flag": 0.551,
+  "recall_at_flag": 0.595,
+  "flag_rate": 0.113,
+  "f1_at_flag": 0.573,
+  "accuracy_at_flag": 0.907,
+  "confusion": {
+    "tn": 1013,
+    "fp": 61,
+    "fn": 51,
+    "tp": 75
+  },
+  "test_rows": 1200,
+  "features": [
+    "claim_ratio",
+    "policy_age_days",
+    "prior_claims",
+    "days_since_last",
+    "company_unverified",
+    "type_code",
+    "duplicate"
+  ],
+  "importance": {
+    "claim_ratio": 0.164,
+    "policy_age_days": 0.182,
+    "prior_claims": 0.087,
+    "days_since_last": 0.057,
+    "company_unverified": 0.147,
+    "type_code": 0.061,
+    "duplicate": 0.302
+  },
+  "file_name": "v1_synthetic.joblib"
+}

@@ -1,0 +1,24 @@
+# secrets / environment
+.env
+.env.*
+!.env.example
+*.pem
+# python
+venv/
+__pycache__/
+*.pyc
+backend/uploads/*
+!backend/uploads/.gitkeep
+# node
+node_modules/
+frontend/dist/
+# logs and test leftovers
+*.log
+tests/tools/*.log
+nohup.out
+.playwright-mcp/
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

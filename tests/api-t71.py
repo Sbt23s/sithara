@@ -1,0 +1,111 @@
+"""Input validation: every bad input is refused with a clear, friendly message. Run from backend/ on the TEST DB + backend 8769."""
+import requests
+from datetime import date, timedelta
+from app.db import execute
+B = "http://127.0.0.1:8769"; R = []; t = date.today()
+def ok(n, c, x=""): R.append(("PASS " if c else "FAIL ") + n + ("" if c else " -> " + str(x)[:300]))
+def post(path, body, h=None, **kw): return requests.post(B + path, json=body, headers=h, **kw)
+def msg(r):
+    try: return r.json().get("detail", "")
+    except Exception: return r.text
+def bad(name, r, *words, code=(400, 422)):
+    m = str(msg(r)); ok(name, r.status_code in code and all(w.lower() in m.lower() for w in words) and "Value error" not in m and "String should" not in m, f"{r.status_code} {m}")
+good = dict(full_name="Valid Person", email="valid1@t.com", mobile="9876512345", password="Test@1234")
+# ---- register
+bad("register: short name", post("/auth/register", {**good, "full_name": "A"}), "Full name", "2 characters")
+bad("register: name with digits", post("/auth/register", {**good, "full_name": "Ravi123"}), "Full name", "letters")
+bad("register: name only spaces", post("/auth/register", {**good, "full_name": "    "}), "Full name")
+bad("register: html in name", post("/auth/register", {**good, "full_name": "<script>x</script>"}), "Full name")
+bad("register: bad email", post("/auth/register", {**good, "email": "not-an-email"}), "valid email")
+bad("register: mobile 9 digits", post("/auth/register", {**good, "mobile": "987651234"}), "Mobile number", "10 digits")
+bad("register: mobile letters", post("/auth/register", {**good, "mobile": "98765abcde"}), "Mobile number")
+bad("register: mobile starts with 1", post("/auth/register", {**good, "mobile": "1234567890"}), "Mobile number", "start with")
+bad("register: short password", post("/auth/register", {**good, "password": "Ab1"}), "Password", "8 characters")
+bad("register: password letters only", post("/auth/register", {**good, "password": "abcdefghij"}), "Password", "letters and numbers")
+bad("register: password numbers only", post("/auth/register", {**good, "password": "1234567890"}), "Password", "letters and numbers")
+bad("register: common password", post("/auth/register", {**good, "password": "password1"}), "Password", "common")
+bad("register: password with edge space", post("/auth/register", {**good, "password": " Test@1234"}), "Password", "space")
+bad("register: missing fields", post("/auth/register", {}), "required")
+bad("register: not json", requests.post(B + "/auth/register", data="hello", headers={"Content-Type": "application/json"}), "not valid")
+r = post("/auth/register", {**good, "full_name": "  Valid   Person  ", "email": "  VALID1@T.com "})
+ok("register: good input accepted (trimmed, email lower-cased)", r.status_code == 201, r.text)
+execute("UPDATE users SET email_verified=1 WHERE email='valid1@t.com'")
+bad("register: duplicate email", post("/auth/register", {**good, "mobile": "9876512346"}), "already registered", code=(409,))
+ok("name stored cleanly", requests.post(B + "/auth/login", json={"email": "VALID1@t.com", "password": "Test@1234"}).json()["user"]["full_name"] == "Valid Person")
+H = {"Authorization": "Bearer " + requests.post(B + "/auth/login", json={"email": "valid1@t.com", "password": "Test@1234"}).json()["token"]}
+# ---- login / forgot
+bad("login: bad email format", post("/auth/login", {"email": "abc", "password": "x"}), "valid email")
+bad("login: empty password", post("/auth/login", {"email": "a@b.com", "password": ""}), "Password")
+bad("login: wrong credentials message", post("/auth/login", {"email": "valid1@t.com", "password": "Wrong@1234"}), "Invalid email or password", code=(401,))
+bad("forgot: bad email", post("/auth/forgot-password", {"email": "abc"}), "valid email")
+bad("reset: weak password", post("/auth/reset-password", {"token": "x" * 20, "new_password": "abcdefgh"}), "New password", "letters and numbers")
+# ---- profile / change password
+bad("profile: bad mobile", requests.patch(B + "/auth/profile", json={"full_name": "Valid Person", "mobile": "12345"}, headers=H), "Mobile number")
+bad("profile: digits in name", requests.patch(B + "/auth/profile", json={"full_name": "Val1d", "mobile": "9876512345"}, headers=H), "Full name")
+bad("change password: weak new", post("/auth/change-password", {"current_password": "Test@1234", "new_password": "short"}, H), "New password")
+bad("change password: wrong current", post("/auth/change-password", {"current_password": "Nope@12345", "new_password": "Newpass@123"}, H), "Current password is incorrect")
+# ---- family
+bad("family: name with symbols", post("/family", {"full_name": "Meena @ home", "relation": "Mother"}, H), "Full name")
+bad("family: relation too short", post("/family", {"full_name": "Meena", "relation": "M"}, H), "Relation")
+bad("family: future dob", post("/family", {"full_name": "Meena", "relation": "Mother", "date_of_birth": str(t + timedelta(days=5))}, H), "Date of birth", "future")
+bad("family: dob 200 years ago", post("/family", {"full_name": "Meena", "relation": "Mother", "date_of_birth": "1800-01-01"}, H), "Date of birth", "120")
+bad("family: dob not a date", post("/family", {"full_name": "Meena", "relation": "Mother", "date_of_birth": "31-02-abc"}, H), "Date of birth", "valid date")
+mem = post("/family", {"full_name": "Meena Kumar", "relation": "Mother", "date_of_birth": "1965-05-05"}, H).json()["id"]
+ok("family: good member added", isinstance(mem, int))
+# ---- policies
+P = dict(member_id=mem, company_id=1, policy_type="Health", policy_number="VAL-001", start_date=str(t - timedelta(days=100)), end_date=str(t + timedelta(days=200)),
+         premium_amount=1000, coverage_amount=500000, premium_frequency="Yearly")
+bad("policy: symbols in number", post("/policies", {**P, "policy_number": "VAL#@!"}, H), "Policy number")
+bad("policy: number too short", post("/policies", {**P, "policy_number": "AB"}, H), "Policy number")
+bad("policy: zero premium", post("/policies", {**P, "premium_amount": 0}, H), "Premium amount", "greater than 0")
+bad("policy: text premium", post("/policies", {**P, "premium_amount": "abc"}, H), "Premium amount", "number")
+bad("policy: huge coverage", post("/policies", {**P, "coverage_amount": 1e12}, H), "Coverage amount", "at most")
+bad("policy: premium above coverage", post("/policies", {**P, "premium_amount": 600000}, H), "Premium", "coverage")
+bad("policy: end before start", post("/policies", {**P, "end_date": str(t - timedelta(days=200))}, H), "End date", "after")
+bad("policy: 150 year period", post("/policies", {**P, "end_date": str(t + timedelta(days=365 * 150))}, H), "100 years")
+bad("policy: start before 1990", post("/policies", {**P, "start_date": "1980-01-01"}, H), "Start date", "1990")
+bad("policy: bad type", post("/policies", {**P, "policy_type": "Pet"}, H), "Policy type", "options")
+bad("policy: bad vehicle number", post("/policies", {**P, "policy_type": "Vehicle", "vehicle_number": "12345"}, H), "registration number")
+bad("policy: bad nominee", post("/policies", {**P, "policy_type": "Life", "nominee": "Meena123"}, H), "Nominee")
+bad("policy: short address", post("/policies", {**P, "policy_type": "Property", "property_address": "abc"}, H), "address", "5 characters")
+bad("policy: unknown member", post("/policies", {**P, "member_id": 99999}, H), "not found", code=(404,))
+r = post("/policies", {**P, "policy_number": " val-001 "}, H); ok("policy: good policy accepted, number normalised", r.status_code == 201, r.text)
+pid = r.json().get("id")
+bad("policy: duplicate number", post("/policies", P, H), "already exists", code=(409,))
+v = post("/policies", {**P, "policy_number": "VEH-001", "policy_type": "Vehicle", "vehicle_number": "tn 38 ab 1234"}, H)
+ok("policy: vehicle number normalised", v.status_code == 201 and next(p for p in requests.get(B + "/policies", headers=H).json() if p["policy_number"] == "VEH-001")["vehicle_number"] == "TN38AB1234", v.text)
+# ---- payments
+Y = dict(policy_id=pid, amount=1000, paid_on=str(t), method="Online")
+bad("payment: zero amount", post("/payments", {**Y, "amount": 0}, H), "Amount", "greater than 0")
+bad("payment: text amount", post("/payments", {**Y, "amount": "abc"}, H), "Amount", "number")
+bad("payment: future date", post("/payments", {**Y, "paid_on": str(t + timedelta(days=3))}, H), "future")
+bad("payment: bad date", post("/payments", {**Y, "paid_on": "2026-13-45"}, H), "Payment date", "valid date")
+bad("payment: bad method", post("/payments", {**Y, "method": "Bitcoin"}, H), "payment method")
+bad("payment: long reference", post("/payments", {**Y, "reference_no": "x" * 80}, H), "Reference number", "60")
+# ---- claims
+def claim(**kw):
+    d = dict(policy_id=pid, claim_amount=1000, reason="Hospital treatment", incident_date=str(t - timedelta(days=2))); d.update(kw)
+    return requests.post(B + "/claims", data=d, headers=H)
+bad("claim: zero amount", claim(claim_amount=0), "Claim amount", "greater than 0")
+bad("claim: text amount", claim(claim_amount="abc"), "Claim amount", "number")
+bad("claim: huge amount", claim(claim_amount=1e12), "Claim amount", "at most")
+bad("claim: short reason", claim(reason="abc"), "Reason", "5 characters")
+bad("claim: spaces-only reason", claim(reason="       "), "Reason", "5 characters")
+bad("claim: future incident", claim(incident_date=str(t + timedelta(days=2))), "future")
+bad("claim: bad date", claim(incident_date="yesterday"), "Incident date", "valid date")
+bad("claim: bad invoice chars", claim(invoice_no="INV#$%"), "Invoice number")
+bad("claim: missing policy", requests.post(B + "/claims", data={"claim_amount": 100, "reason": "Hospital treatment", "incident_date": str(t)}, headers=H), "Policy", "required")
+bad("claim: over coverage", claim(claim_amount=900000), "available coverage")
+ok("claim: valid claim accepted", claim().status_code == 201)
+# ---- friendly multi-error summary
+r = post("/auth/register", {"full_name": "A", "email": "x", "mobile": "1", "password": "a"})
+ok("multiple errors summarised + per-field map", r.status_code == 422 and "more issue" in msg(r) and set(r.json()["errors"]) >= {"full_name", "email", "mobile", "password"}, r.text)
+# ---- admin side
+A = {"Authorization": "Bearer " + requests.post(B + "/auth/login", json={"email": "admin@t.com", "password": "Strong#Pass123"}).json()["token"]}
+bad("company: short name", post("/admin/companies", {"name": "A"}, A), "Name", "2 characters")
+bad("company: bad website", requests.patch(B + "/admin/companies/1/verification", json={"verification_status": "Verified", "registration_no": "X1", "website": "ftp://x"}, headers=A), "http")
+bad("settings: out of range", requests.put(B + "/admin/settings", json={"values": {"risk_low_max": 500}}, headers=A), "risk")
+bad("decision: note too long", requests.patch(B + "/admin/claims/1/decision", json={"status": "Approved", "reviewer_note": "x" * 600}, headers=A), "Reviewer note", "500")
+bad("simulator: negative amount", post("/admin/ml/simulate", {"claim_amount": -5, "coverage_amount": 100, "policy_age_days": 1}, A), "Claim amount")
+bad("chat: empty message", post("/chatbot/chat", {"message": ""}, H), "Message")
+print("\n".join(R)); print(f"{sum(x.startswith('PASS') for x in R)}/{len(R)}")
