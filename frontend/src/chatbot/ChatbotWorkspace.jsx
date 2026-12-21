@@ -75,6 +75,12 @@ export default function ChatbotWorkspace({ mode = "drawer", onClose }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [lang, setLang] = useState("auto");
+  const [autoRead, setAutoRead] = useState(() => localStorage.getItem("cg_auto_read") === "1");
+  const autoReadRef = useRef(autoRead);
+  useEffect(() => {
+    autoReadRef.current = autoRead;
+    localStorage.setItem("cg_auto_read", autoRead ? "1" : "0");
+  }, [autoRead]);
   const [sending, setSending] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(mode === "full");
@@ -297,7 +303,7 @@ export default function ChatbotWorkspace({ mode = "drawer", onClose }) {
         })
       );
 
-      if (voiceModeRef.current || boot?.tts_auto_speak) {
+      if (voiceModeRef.current || autoReadRef.current || boot?.tts_auto_speak) {
         voice.speak(finalReply, finalLang, finalId, () => {
           if (voiceModeRef.current && boot?.voice_enabled !== false) {
             setTimeout(() => {
@@ -422,6 +428,18 @@ export default function ChatbotWorkspace({ mode = "drawer", onClose }) {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className={`cg-head-btn${autoRead ? " active" : ""}`}
+            onClick={() => {
+              if (autoRead) voice.stopSpeaking();
+              setAutoRead(!autoRead);
+            }}
+            title={autoRead ? "Auto voice reply ON (click to turn off)" : "Turn on: read every reply aloud"}
+          >
+            {autoRead ? "🔊 Voice ON" : "🔇 Voice OFF"}
+          </button>
 
           {boot?.voice_enabled !== false && boot?.realtime_voice_enabled !== false && (
             <button
@@ -560,15 +578,6 @@ export default function ChatbotWorkspace({ mode = "drawer", onClose }) {
 
                   {m.role === "assistant" && m.content && (
                     <>
-                      {m.sources && m.sources.length > 0 && (
-                        <div className="cg-sources">
-                          {m.sources.slice(0, 5).map((s, idx) => (
-                            <span key={idx} className={`cg-source-pill ${s.type === "kb" ? "kb" : ""}`}>
-                              {s.type === "kb" ? `KB: ${s.title}` : `DB: ${s.module}`}
-                            </span>
-                          ))}
-                        </div>
-                      )}
                       <div className="cg-msg-meta">
                         <span>{m.response_lang === "ta" ? "தமிழ்" : "EN"}</span>
                         <span>· {m.provider_used || "builtin"}</span>

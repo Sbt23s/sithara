@@ -32,24 +32,24 @@ async (page) => { const __R = []; try {
   await page.evaluate(() => { const c = [...document.querySelectorAll('.item-card')].find(x => x.textContent.includes('HLT-1001')); [...c.querySelectorAll('a.btn')].find(a => a.textContent.includes('Submit claim')).click(); });
   await page.waitForSelector('.modal');
   ok('claims: link opens form with policy preselected', path() === '/claims' && (await page.locator('.modal select[name=policy_id]').inputValue()) === '1', page.url());
-  ok('claims: remaining coverage hint', (await modal()).includes('Remaining coverage: Rs. 5,00,000'));
+  ok('claims: remaining coverage hint', (await modal()).includes('Remaining') && (await modal()).includes('Rs. 5,00,000'));
 
   // validations
   await btn('Submit claim', '.modal'); await page.waitForTimeout(300);
   ok('claims: empty form -> 3 errors', (await page.locator('.modal .field-error').count()) === 3, String(await page.locator('.modal .field-error').count()));
   await fill('claim_amount', '600000'); await fill('incident_date', '2026-06-01'); await fill('reason', 'abc'); await btn('Submit claim', '.modal'); await page.waitForTimeout(300);
-  let m = await modal(); ok('claims: amount above remaining rejected', m.includes('more than the available coverage'));
+  let m = await modal(); ok('claims: amount above remaining rejected', m.includes('Too high'));
   ok('claims: short reason rejected', m.includes('at least 5 characters'));
   await fill('claim_amount', '30000'); await fill('incident_date', '2024-01-01'); await fill('reason', 'Hospital admission for fever treatment'); await btn('Submit claim', '.modal'); await page.waitForTimeout(300);
   ok('claims: incident before policy start rejected', (await modal()).includes('inside the policy period'));
   await fill('incident_date', '2026-06-01');
   await page.setInputFiles('.modal input[type=file]', F + 'note.txt'); await page.waitForTimeout(200);
-  ok('claims: .txt rejected on the spot', (await modal()).includes('Only PDF, JPG or PNG'));
+  ok('claims: .txt rejected on the spot', (await modal()).includes('Only a PDF or a picture'));
   await page.setInputFiles('.modal input[type=file]', F + 'big.pdf'); await page.waitForTimeout(200);
   ok('claims: 6 MB file rejected on the spot', (await modal()).includes('larger than 5 MB'));
   await page.setInputFiles('.modal input[type=file]', F + 'fake.pdf'); await page.waitForTimeout(200);
   await btn('Submit claim', '.modal'); await page.waitForTimeout(1200);
-  ok('claims: fake PDF (wrong content) rejected by server', (await modal()).includes('does not match'), (await modal()).slice(0, 200));
+  ok('claims: fake PDF (wrong content) rejected by server', (await modal()).includes('not a real PDF'), (await modal()).slice(0, 200));
   await page.setInputFiles('.modal input[type=file]', F + 'bill.pdf'); await page.waitForTimeout(200);
   await btn('Submit claim', '.modal'); ok('claims: valid claim #1 submitted', await waitModalClosed());
   ok('claims: toast shows number', (await toastText()).includes('Claim #1 submitted'));
@@ -86,7 +86,7 @@ async (page) => { const __R = []; try {
 
   // life claim above sum assured
   await newClaim('2', 3000000, '2026-10-02', 'Too large claim for life policy'); await page.waitForTimeout(400);
-  ok('claims: Life claim above sum assured blocked', (await modal()).includes('more than the available coverage'), (await modal()).slice(0, 160));
+  ok('claims: Life claim above sum assured blocked', (await modal()).includes('Too high'), (await modal()).slice(0, 160));
   await btn('Cancel', '.modal'); await waitModalClosed();
 
   // ---------- NOTIFICATIONS ----------

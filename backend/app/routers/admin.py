@@ -217,7 +217,7 @@ CLAIM_SELECT = """SELECT cl.id, cl.claim_amount, cl.reason, cl.incident_date, cl
         p.id AS policy_id, p.policy_number, p.policy_type, p.coverage_amount, p.start_date, p.end_date,
         m.full_name AS member_name, u.id AS customer_id, u.full_name AS customer_name, u.email AS customer_email,
         c.name AS company_name, c.verification_status AS company_status,
-        f.risk_score, f.risk_level, f.anomaly_flag, f.reasons, f.model_version, f.contributions, rv.full_name AS reviewed_by_name"""
+        f.risk_score, f.risk_level, f.anomaly_flag, f.reasons, f.model_version, f.contributions, f.features AS features_json, rv.full_name AS reviewed_by_name"""
 CLAIM_FROM = """ FROM policy_claims cl
         JOIN insurance_policies p ON p.id = cl.policy_id
         JOIN family_members m ON m.id = p.member_id
@@ -230,11 +230,100 @@ SORTS = {"risk": "f.risk_score IS NULL, f.risk_score DESC, cl.id DESC",
          "amount": "cl.claim_amount DESC, cl.id DESC"}
 
 
+def rebuild_features(row):
+    try:
+        from ml import predict as mp
+        h = query("SELECT COUNT(*) AS n, MAX(incident_date) AS d FROM policy_claims WHERE policy_id=%s AND id<%s",
+                  (row["policy_id"], row["id"]), one=True) or {"n": 0, "d": None}
+        inc = row["incident_date"]; inc = inc.date() if isinstance(inc, datetime) else inc
+        sd = row["start_date"]; sd = sd.date() if isinstance(sd, datetime) else sd
+        return {"claim_ratio": min(float(row["claim_amount"]) / max(float(row["coverage_amount"]), 1), 1.0),
+                "policy_age_days": max((inc - sd).days, 0), "prior_claims": int(h["n"]),
+                "days_since_last": abs((inc - h["d"]).days) if h["d"] else 999,
+                "company_unverified": 0 if row["company_status"] == "Verified" else 1,
+                "type_code": mp.TYPE_CODE.get(row["policy_type"], 0), "duplicate": 0}
+    except Exception:
+        return None
+
+
+def ensure_analysis(row):
+    """Claims saved without an AI analysis (old/imported data) get one now and it is stored."""
+    if row.get("risk_score") is not None:
+        return
+    feats = rebuild_features(row)
+    if not feats:
+        return
+    try:
+        from ml.predict import predict
+        res = predict(feats, {k: cfg.get(k) for k in ("risk_low_max", "risk_medium_max", "anomaly_bonus", "score_scale")})
+        if res.get("model_version") == "rules":      # ML model could not load: show it, but do not store a rough score
+            row.update(risk_score=res["score"], risk_level=res["level"], anomaly_flag=0, reasons=json.dumps(res["reasons"]),
+                       model_version="rules", contributions="[]", features_json=json.dumps(res["features"]))
+            row["analysis_note"] = "ML model unavailable right now: simple rule-based estimate shown (not saved)."
+            return
+        execute("""INSERT IGNORE INTO fraud_predictions (claim_id, risk_score, risk_level, anomaly_flag, reasons, features, model_version, contributions)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (row["id"], res["score"], res["level"], res["anomaly"], json.dumps(res["reasons"]), json.dumps(res["features"]),
+                 res.get("model_version"), json.dumps(res.get("contributions") or [])))
+        row.update(risk_score=res["score"], risk_level=res["level"], anomaly_flag=res["anomaly"], reasons=json.dumps(res["reasons"]),
+                   model_version=res.get("model_version"), contributions=json.dumps(res.get("contributions") or []),
+                   features_json=json.dumps(res["features"]))
+        row["analysis_note"] = "Analysis was generated when this claim was opened (it had none stored)."
+    except Exception:
+        pass
+
+
+def build_factors(row):
+    """Plain-language checklist of every risk factor with its value, status and score points."""
+    fj = row.pop("features_json", None)
+    feats = json.loads(fj) if isinstance(fj, str) else fj
+    if row.get("risk_score") is None:
+        return [], row["reasons"]
+    from ml import predict as mp
+    if not feats:   # older claim saved before features were stored: rebuild from the claim's own data
+        feats = rebuild_features(row)
+        if not feats:
+            return [], row["reasons"]
+    contrib = row["contributions"]
+    if not contrib:
+        try:
+            model = mp.load_model()
+            if model:
+                contrib = mp.contributions(model, feats, cfg.get("score_scale"))
+                row["contributions"] = contrib
+        except Exception:
+            contrib = []
+    pts = {c["feature"]: c["points"] for c in contrib}
+    ratio = float(feats.get("claim_ratio", 0)); age = int(feats.get("policy_age_days", 0))
+    prior = int(feats.get("prior_claims", 0)); gap = float(feats.get("days_since_last", 999))
+    rows = [
+        ("claim_ratio", "Claim amount vs available coverage", f"{round(ratio * 100)}% of coverage", ratio > 0.7,
+         "A large claim compared with the remaining cover is a common fraud pattern.", "Claim is a normal share of the cover."),
+        ("policy_age_days", "Policy age at incident", f"{age} days after policy start", age < 60,
+         "Claims soon after buying a policy are risky (policy may have been bought only to claim).", "Policy was active long enough."),
+        ("prior_claims", "Previous claims on this policy", f"{prior} earlier claim(s)", prior >= 3,
+         "Many earlier claims on the same policy raise the risk.", "No unusual number of earlier claims."),
+        ("days_since_last", "Time since last claim", "no earlier claim" if gap >= 999 else f"{int(gap)} days", gap < 30,
+         "Another claim was filed very recently.", "No claim filed in the last 30 days."),
+        ("company_unverified", "Insurance company verification", "Not verified" if feats.get("company_unverified") else "Verified",
+         bool(feats.get("company_unverified")), "The insurer is not fully verified by the admin.", "Insurer is verified."),
+        ("duplicate", "Same amount claimed recently", "Yes" if feats.get("duplicate") else "No", bool(feats.get("duplicate")),
+         "Same policy and amount was claimed recently - possible duplicate.", "No similar recent claim."),
+    ]
+    factors = [{"feature": k, "label": l, "value": v, "flagged": bool(fl), "detail": (bad if fl else ok),
+                "points": pts.get(k)} for k, l, v, fl, bad, ok in rows]
+    standard = set(mp.explain(feats))
+    extra = [r for r in row["reasons"] if r not in standard]
+    return factors, extra
+
+
 def tidy(row):
+    ensure_analysis(row)
     reasons = row.get("reasons")
     row["reasons"] = json.loads(reasons) if isinstance(reasons, str) else (reasons or [])
     ct = row.get("contributions")
     row["contributions"] = json.loads(ct) if isinstance(ct, str) else (ct or [])
+    row["factors"], row["extra_reasons"] = build_factors(row)
     o = row.pop("ocr_json", None)
     row["ocr"] = json.loads(o) if isinstance(o, str) else o
     row["has_document"] = bool(row["has_document"])
@@ -515,21 +604,17 @@ async def upload_hero(image: UploadFile = File(...), admin=Depends(require_permi
     import io, uuid
     from PIL import Image
     from app.routers.public import BRAND_DIR
-    ext = os.path.splitext(image.filename or "")[1].lower()
-    if ext not in HERO_TYPES:
-        raise HTTPException(400, "Use a PNG, JPG or WEBP image")
+    from app.imaging import to_jpg
     data = await image.read()
-    if len(data) > 8 * 1024 * 1024:
-        raise HTTPException(400, "Image is larger than 8 MB")
-    if not data.startswith(HERO_TYPES[ext]) or (ext == ".webp" and data[8:12] != b"WEBP"):
-        raise HTTPException(400, "File content does not match its extension")
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(400, "Image is larger than 15 MB")
     try:
-        img = Image.open(io.BytesIO(data)); img.verify()
         width, height = Image.open(io.BytesIO(data)).size
     except Exception:
         raise HTTPException(400, "This file is not a valid image")
     if width < 600 or height < 400:
         raise HTTPException(400, f"Image is too small ({width}x{height}). Use at least 1200x800; 3840x2160 (4K) is ideal.")
+    data, ext = to_jpg(data, max_side=4096, quality=92), ".jpg"
     os.makedirs(BRAND_DIR, exist_ok=True)
     name = f"hero-{uuid.uuid4().hex}{ext}"
     with open(os.path.join(BRAND_DIR, name), "wb") as fh:

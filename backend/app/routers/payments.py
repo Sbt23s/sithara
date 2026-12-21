@@ -111,6 +111,8 @@ def add_payment(d: PaymentIn, user=Depends(current_user)):
                      VALUES (%s,%s,%s,%s,%s,%s)""",
                   (p["id"], round(d.amount, 2), d.paid_on, label, d.method, (d.reference_no or "").strip() or None))
     log_action(user["id"], "premium_paid", "policy", p["id"], f"Rs. {d.amount:,.0f}")
+    execute("INSERT INTO notifications (user_id, title, message) VALUES (%s,%s,%s)",
+            (user["id"], "Premium payment recorded", f"Rs. {d.amount:,.0f} recorded for policy {p.get('policy_number', '')} - {label}."))
     return {"id": pid, "period_label": label}
 
 

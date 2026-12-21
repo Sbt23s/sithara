@@ -30,6 +30,8 @@ export default function AdminChatbot() {
   const [tab, setTab] = useState("providers");
   const [cfg, setCfg] = useState(null);
   const [form, setForm] = useState({});
+  const [baseline, setBaseline] = useState("");      // saved state, to know whether anything was edited
+  const dirty = baseline !== "" && JSON.stringify(form) !== baseline;
   const [analytics, setAnalytics] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -46,11 +48,13 @@ export default function AdminChatbot() {
     try {
       const res = await api.get("/admin/chatbot/config");
       setCfg(res.data);
-      setForm({
+      const loaded = {
         ...res.data,
         role_policies_str: JSON.stringify(res.data.role_policies_json || {}, null, 2),
         data_modules_str: JSON.stringify(res.data.data_modules_json || [], null, 2),
-      });
+      };
+      setForm(loaded);
+      setBaseline(JSON.stringify(loaded));
       if (res.data.custom_logo_file) {
         try {
           const r = await api.get("/chatbot/logo", { responseType: "blob" });
@@ -78,6 +82,13 @@ export default function AdminChatbot() {
   useEffect(() => {
     loadConfig();
   }, [loadConfig]);
+
+  useEffect(() => {     // warn before closing the tab with unsaved edits
+    if (!dirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   useEffect(() => {
     if (tab === "analytics") loadAnalytics();
@@ -250,6 +261,8 @@ export default function AdminChatbot() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
+    if (!f.type.startsWith("image/") && !/\.(png|jpe?g|jfif|webp|gif|bmp)$/i.test(f.name)) return toast.error("Please choose an image file (PNG, JPG or WEBP).");
+    if (f.size > 8 * 1024 * 1024) return toast.error("The image is larger than 8 MB.");
     setLogoBusy(true);
     try {
       const fd = new FormData();
@@ -902,12 +915,12 @@ export default function AdminChatbot() {
               <div style={{ flex: 1, minWidth: 240 }}>
                 <div className="field-label">Company Logo for Loading Animation & Chatbot Header</div>
                 <p className="muted small" style={{ marginBottom: 10 }}>
-                  Uses the existing ClaimGuard company logo by default, or upload a custom logo (PNG/JPG/WEBP up to 4 MB).
+                  Uses the existing ClaimGuard company logo by default, or upload a custom logo (any PNG/JPG/WEBP picture up to 8 MB; it is resized automatically).
                 </p>
                 <div className="row">
                   <label className="btn btn-secondary btn-sm" style={{ cursor: "pointer" }}>
                     {logoBusy ? "Uploading..." : "Upload Custom Logo"}
-                    <input type="file" accept=".png,.jpg,.jpeg,.webp" onChange={uploadLogo} disabled={logoBusy} hidden />
+                    <input type="file" accept="image/*" onChange={uploadLogo} disabled={logoBusy} hidden />
                   </label>
                   <Button variant="secondary" className="btn-sm" disabled={logoBusy || !form.custom_logo_file} onClick={resetLogo}>
                     Use Default Company Logo
@@ -1039,8 +1052,9 @@ export default function AdminChatbot() {
 
       {tab !== "analytics" && (
         <div className="sticky-save">
-          <Button loading={saving} onClick={save}>Save Chatbot Configuration</Button>
-          <Button variant="secondary" onClick={loadConfig}>Reset Unsaved Edits</Button>
+          <Button loading={saving} disabled={!dirty} onClick={save}>{dirty ? "Save Chatbot Configuration" : "All changes saved"}</Button>
+          <Button variant="secondary" disabled={!dirty || saving} onClick={loadConfig}>Reset Unsaved Edits</Button>
+          {dirty && <span className="small" style={{ color: "#b7791f" }}>You have unsaved changes</span>}
         </div>
       )}
     </>

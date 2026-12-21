@@ -92,18 +92,51 @@ function ClaimReview({ id, onClose, onDecided }) {
                 </span>
               </div>
               <ProgressBar value={c.risk_score} max={100} tone={RISK_TONE[c.risk_level]} />
-              {c.reasons.length > 0 && <ul className="reasons">{c.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
-              {c.contributions?.length > 0 && (
-                <div data-testid="contrib" style={{ marginTop: 8 }}>
-                  <strong className="small">Why this score (what-if explanation)</strong>
-                  {c.contributions.filter((x) => Math.abs(x.points) >= 0.5).slice(0, 5).map((x) => (
-                    <div key={x.feature} className="contrib-row">
-                      <span>{x.label}</span>
-                      <span className="contrib-bar"><i style={{ width: `${Math.min(100, Math.abs(x.points) * 2)}%`, background: x.points > 0 ? "#d9534f" : "#3c9a5f" }} /></span>
-                      <b className={x.points > 0 ? "up" : "down"}>{x.points > 0 ? "+" : ""}{x.points} pts</b>
-                    </div>))}
-                  <p className="cell-sub">Points each factor added to (red) or removed from (green) the score compared with a typical genuine claim.</p>
+              {(() => {
+                const flagged = (c.factors || []).filter((x) => x.flagged);
+                const extra = c.extra_reasons || [];
+                const main = [...flagged.map((x) => x.detail), ...extra];
+                const advice = { Low: "Looks like a normal claim. Usual document checks are enough.",
+                  Medium: "Check the documents and the insurer details before approving.",
+                  High: "Verify carefully: contact the customer and confirm documents before any approval." }[c.risk_level];
+                return (
+                  <div data-testid="risk-summary" style={{ marginTop: 12 }}>
+                    <p style={{ margin: "0 0 6px" }}>
+                      <b>{c.risk_level} risk</b> - {main.length ? "mainly because:" : "no warning signs were found."}
+                    </p>
+                    {main.length > 0 && <ul className="reasons">{main.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+                    {advice && <div className="note-box" style={{ marginTop: 8 }}><b>Suggested action:</b> {advice}</div>}
+                  </div>);
+              })()}
+              {c.factors?.length > 0 && (
+                <div data-testid="factors" style={{ marginTop: 14 }}>
+                  <strong className="small">All checks done on this claim</strong>
+                  <div style={{ display: "grid", gap: 6, marginTop: 6 }}>
+                    {c.factors.map((x) => (
+                      <div key={x.feature} style={{ display: "flex", gap: 10, alignItems: "center", background: "#fff", borderRadius: 8, padding: "8px 10px",
+                        border: `1px solid ${x.flagged ? "#f1b4b0" : "#cfe8d6"}` }}>
+                        <span style={{ fontSize: 18 }}>{x.flagged ? "⚠️" : "✅"}</span>
+                        <div style={{ flex: 1 }}>
+                          <b>{x.label}:</b> {x.value}
+                          <div className="cell-sub">{x.detail}</div>
+                        </div>
+                        <b className={x.points > 0 ? "up" : "down"} style={{ whiteSpace: "nowrap" }}>
+                          {x.points == null || Math.abs(x.points) < 0.5 ? "no effect" : `${x.points > 0 ? "raises" : "lowers"} score by ${Math.abs(x.points)}`}
+                        </b>
+                      </div>))}
+                  </div>
                 </div>)}
+              {!c.factors?.length && c.reasons.length > 0 && <ul className="reasons">{c.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
+              {c.analysis_note && <div className="note-box" style={{ marginTop: 8 }} data-testid="analysis-note">{c.analysis_note}</div>}
+              <details style={{ marginTop: 8 }}>
+                <summary className="small" style={{ cursor: "pointer" }}><b>What is this score based on?</b></summary>
+                <p className="cell-sub" style={{ marginTop: 6 }}>
+                  The score (0-100) comes from a machine-learning model trained on past claims. It looks at: claim amount vs remaining coverage, how old the policy was at the incident,
+                  earlier claims on the policy, time since the last claim, whether the insurer is verified, and whether the same amount was claimed recently.
+                  A second model flags unusual patterns, and extra rules add points for document/amount mismatch, a repeated invoice or file, and a description that does not match the claim type.
+                  0-30 = Low, 31-70 = Medium, above 70 = High (limits set by the admin).
+                </p>
+              </details>
               {c.model_version && <p className="cell-sub" data-testid="model-version">Scored by ML model {c.model_version}</p>}
               <p className="muted small" style={{ margin: "8px 0 0" }}>This score only supports your decision. The final decision is yours.</p>
             </div>

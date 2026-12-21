@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import api, { errorText } from "../api";
 import useApi from "../useApi";
 import { useToast } from "../components/Toast";
@@ -7,8 +7,11 @@ import { Badge, Button, Card, EmptyState, ErrorState, PageHeader, Spinner } from
 
 function kind(title) {
   if (/high-risk/i.test(title)) return ["red", "Alert"];
-  if (/expir/i.test(title)) return ["amber", "Reminder"];
+  if (/expir|overdue|due soon/i.test(title)) return ["amber", "Reminder"];
+  if (/payment|premium/i.test(title)) return ["green", "Payment"];
+  if (/policy/i.test(title)) return ["green", "Policy"];
   if (/claim/i.test(title)) return ["blue", "Claim"];
+  if (/model|retrain|forecast/i.test(title)) return ["blue", "System"];
   return ["gray", "Info"];
 }
 
@@ -18,6 +21,11 @@ export default function Notifications() {
   const toast = useToast();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const { data, loading, error, reload } = useApi(`/notifications${qs({ unread_only: unreadOnly ? "true" : "" })}`);
+
+  useEffect(() => {   // live list: refresh every 15 s and whenever the bell notices something new
+    const t = setInterval(reload, 15000);
+    return () => clearInterval(t);
+  }, [reload]);
 
   const markOne = async (n) => {
     if (n.is_read) return;

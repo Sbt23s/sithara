@@ -318,20 +318,26 @@ def admin_test_provider(d: ProviderTestIn, admin=admin_perm):
 
 @router.post("/admin/chatbot/logo")
 async def admin_upload_logo(image: UploadFile = File(...), admin=admin_perm):
-    from PIL import Image
-    ext = os.path.splitext(image.filename or "")[1].lower()
-    if ext not in LOGO_TYPES:
-        raise HTTPException(400, "Use PNG, JPG, or WEBP image")
+    from PIL import Image, ImageOps
     data = await image.read()
-    if len(data) > 4 * 1024 * 1024:
-        raise HTTPException(400, "Logo image must be 4 MB or smaller")
-    if not data.startswith(LOGO_TYPES[ext]) or (ext == ".webp" and data[8:12] != b"WEBP"):
-        raise HTTPException(400, "File content does not match extension")
-    try:
+    if not data:
+        raise HTTPException(400, "The file is empty")
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(400, "Logo image must be 8 MB or smaller")
+    try:   # the real image type is detected from the file content, so a wrongly named file still works
         img = Image.open(io.BytesIO(data))
-        img.verify()
+        fmt = (img.format or "").upper()
+        if fmt not in ("PNG", "JPEG", "WEBP", "GIF", "BMP"):
+            raise ValueError(fmt)
+        img = ImageOps.exif_transpose(img).convert("RGBA")
+        img.thumbnail((512, 512))
+        buf = io.BytesIO()
+        img.save(buf, "PNG", optimize=True)
+        data, ext = buf.getvalue(), ".png"
+    except HTTPException:
+        raise
     except Exception:
-        raise HTTPException(400, "Invalid image file")
+        raise HTTPException(400, "This is not a valid image. Please choose a PNG, JPG, WEBP, GIF or BMP picture.")
     os.makedirs(BRAND_DIR, exist_ok=True)
     old = get_setting("custom_logo_file") or ""
     if old:
@@ -473,12 +479,12 @@ def kb_chunks(doc_id: int, admin=admin_perm):
 @router.post("/admin/chatbot/kb/document", status_code=201)
 async def kb_upload_document(
     title: str = Form(..., min_length=2, max_length=200),
-    category: str = Form("General"),
-    allowed_roles: str = Form("all"),
-    language: str = Form("en"),
-    tags: Optional[str] = Form(None),
-    doc_type: str = Form("document"),
-    text_content: Optional[str] = Form(None),
+    category: str = Form("General", max_length=60),
+    allowed_roles: str = Form("all", pattern=r"^(all|(user|reviewer|admin)(,(user|reviewer|admin))*)$"),
+    language: str = Form("en", pattern="^(en|ta)$"),
+    tags: Optional[str] = Form(None, max_length=300),
+    doc_type: str = Form("document", max_length=30),
+    text_content: Optional[str] = Form(None, max_length=200000),
     file: Optional[UploadFile] = File(None),
     admin=admin_perm,
 ):
@@ -493,7 +499,8 @@ async def kb_upload_document(
         if len(raw) > 10 * 1024 * 1024:
             raise HTTPException(400, "Knowledge Base file exceeds 10 MB limit")
         ext = os.path.splitext(file.filename)[1].lower()
-        if ext not in SUPPORTED_DOC_EXTS:
+        from app.imaging import IMAGE_EXTS
+        if ext not in SUPPORTED_DOC_EXTS and ext not in IMAGE_EXTS:
             raise HTTPException(400, f"Unsupported file type. Allowed: {', '.join(sorted(SUPPORTED_DOC_EXTS))}")
         try:
             file_text = extract_text_from_bytes(file.filename, raw)

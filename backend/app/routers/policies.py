@@ -121,6 +121,8 @@ def add_policy(d: PolicyIn, user=Depends(current_user)):
            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         (d.member_id, d.company_id, d.policy_type, d.policy_number, d.start_date, d.end_date,
          d.premium_amount, d.coverage_amount, d.nominee, d.vehicle_number, d.property_address, d.premium_frequency))
+    execute("INSERT INTO notifications (user_id, title, message) VALUES (%s,%s,%s)",
+            (user["id"], "Policy added", f"Policy {d.policy_number} ({d.policy_type}) was added to your account."))
     return {"id": pid}
 
 

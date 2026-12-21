@@ -35,8 +35,8 @@ function HeroCard() {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
-    if (!/\.(png|jpe?g|webp)$/i.test(f.name)) return toast.error("Use a PNG, JPG or WEBP image.");
-    if (f.size > 8 * 1024 * 1024) return toast.error("Image is larger than 8 MB.");
+    if (!f.type.startsWith("image/") && !/\.(png|jpe?g|jfif|webp|gif|bmp|tiff?)$/i.test(f.name)) return toast.error("Please choose a picture file.");
+    if (f.size > 15 * 1024 * 1024) return toast.error("Image is larger than 15 MB.");
     setBusy(true);
     try {
       const fd = new FormData(); fd.append("image", f);
@@ -58,7 +58,7 @@ function HeroCard() {
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <label className="btn btn-secondary" style={{ cursor: "pointer" }}>
           {busy ? "Working..." : "Upload new image"}
-          <input type="file" accept=".png,.jpg,.jpeg,.webp" onChange={upload} disabled={busy} hidden />
+          <input type="file" accept="image/*,.jfif" onChange={upload} disabled={busy} hidden />
         </label>
         <Button variant="secondary" disabled={busy || !data?.custom_hero} onClick={reset}>Use default image</Button>
         <a className="btn btn-secondary" href="/login" target="_blank" rel="noreferrer">Open login page</a>

@@ -23,6 +23,9 @@ SUPPORTED_DOC_EXTS = {".txt", ".md", ".csv", ".json", ".pdf", ".docx", ".png", "
 def extract_text_from_bytes(filename: str, raw: bytes) -> str:
     """Extract clean readable text from TXT, MD, CSV, JSON, PDF, DOCX, or PNG/JPG images."""
     ext = os.path.splitext(filename or "")[1].lower()
+    from app.imaging import IMAGE_EXTS
+    if ext in IMAGE_EXTS:
+        ext = ".jpg"
     if ext not in SUPPORTED_DOC_EXTS:
         raise ValueError(f"Unsupported file format '{ext}'. Supported: {', '.join(sorted(SUPPORTED_DOC_EXTS))}")
 
@@ -70,8 +73,9 @@ def extract_text_from_bytes(filename: str, raw: bytes) -> str:
         # Fallback to RapidOCR for scanned PDFs
         return _ocr_bytes(".pdf", raw)
 
-    # Image (.png, .jpg, .jpeg) -> OCR
-    return _ocr_bytes(ext, raw)
+    # Any picture -> JPG -> OCR
+    from app.imaging import to_jpg
+    return _ocr_bytes(".jpg", to_jpg(raw))
 
 
 def _ocr_bytes(ext: str, raw: bytes) -> str:

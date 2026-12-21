@@ -117,7 +117,7 @@ function PolicyForm({ members, companies, policy, onClose, onSaved }) {
         <div className="note-box" style={{ marginBottom: 14 }} data-testid="policy-upload">
           <b>Have the policy document?</b> Upload the PDF or photo and we will fill the form for you. You can check and correct everything before saving.
           <div style={{ marginTop: 8 }}>
-            <input type="file" id="policy-doc" accept=".pdf,.png,.jpg,.jpeg" onChange={readDocument} disabled={reading} />
+            <input type="file" id="policy-doc" accept=".pdf,image/*,.jfif" onChange={readDocument} disabled={reading} />
             {reading && <span className="cell-sub" style={{ marginLeft: 8 }}>Reading document...</span>}
           </div>
           {extracted && (

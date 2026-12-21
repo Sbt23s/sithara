@@ -430,7 +430,7 @@ export default function AdminKnowledgeBase() {
                 <input
                   className="input"
                   type="file"
-                  accept=".pdf,.docx,.txt,.md,.csv,.json,.png,.jpg,.jpeg"
+                  accept=".pdf,.docx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.tif,.tiff"
                   onChange={(e) => setDocForm({ ...docForm, file: e.target.files?.[0] || null })}
                 />
               </label>

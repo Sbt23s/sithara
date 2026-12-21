@@ -27,13 +27,22 @@ function ClaimForm({ policies, presetPolicy, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   const policy = active.find((p) => String(p.id) === form.policy_id);
+  const total = policy ? Number(policy.coverage_amount) : 0;
+  const isLife = policy?.policy_type === "Life";
+  const used = policy && !isLife ? Math.max(total - Number(policy.remaining_coverage), 0) : 0;
+  const usedPct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
   const limit = policy ? (policy.policy_type === "Life" ? Number(policy.coverage_amount) : Number(policy.remaining_coverage)) : null;
+  // live check while typing: block amounts above the available coverage
+  const liveAmountErr = form.claim_amount !== "" && limit !== null
+    ? (Number(form.claim_amount) <= 0 ? "Enter an amount greater than zero."
+      : Number(form.claim_amount) > limit ? `Too high: you can claim at most ${inr(limit)} on this policy (${isLife ? "sum assured" : "remaining coverage"}).` : "")
+    : "";
 
   const pickFile = (e) => {
     const f = e.target.files[0];
     setErrors((x) => ({ ...x, file: undefined }));
     if (!f) return setFile(null);
-    if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { setFile(null); e.target.value = ""; return setErrors((x) => ({ ...x, file: "Only PDF, JPG or PNG files are allowed." })); }
+    if (!(/\.pdf$/i.test(f.name) || f.type.startsWith("image/") || /\.(jpe?g|jfif|png|webp|gif|bmp|tiff?|avif)$/i.test(f.name))) { setFile(null); e.target.value = ""; return setErrors((x) => ({ ...x, file: "Only a PDF or a picture (JPG, PNG, WEBP, GIF, BMP, TIFF) is allowed." })); }
     if (f.size > MAX_BYTES) { setFile(null); e.target.value = ""; return setErrors((x) => ({ ...x, file: "File is larger than 5 MB." })); }
     setFile(f);
     readDocument(f);
@@ -72,7 +81,7 @@ function ClaimForm({ policies, presetPolicy, onClose, onSaved }) {
     const iv = vInvoice(form.invoice_no);
     if (iv) found.invoice_no = iv;
     setErrors((x) => ({ ...found, file: x.file }));
-    if (Object.keys(found).length || errors.file) return;
+    if (Object.keys(found).length || errors.file || liveAmountErr) return;
     setSaving(true);
     const data = new FormData();
     data.append("policy_id", form.policy_id);
@@ -96,20 +105,32 @@ function ClaimForm({ policies, presetPolicy, onClose, onSaved }) {
     <Modal title="Submit a claim" wide onClose={onClose}
       footer={<>
         <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-        <Button type="submit" form="claim-form" loading={saving} disabled={active.length === 0}>Submit claim</Button>
+        <Button type="submit" form="claim-form" loading={saving} disabled={active.length === 0 || !!liveAmountErr}>Submit claim</Button>
       </>}>
       {error && <Alert>{error}</Alert>}
       {active.length === 0 && <Alert tone="amber">You have no active policy. Add a policy first.</Alert>}
       <form id="claim-form" onSubmit={submit} noValidate>
         <div className="form-grid">
           <div className="span-2">
-            <Select label="Policy" name="policy_id" value={form.policy_id} onChange={change} error={errors.policy_id}
-                    hint={policy ? (policy.policy_type === "Life" ? `Sum assured: ${inr(limit)}` : `Remaining coverage: ${inr(limit)} (open claims also reduce what you can claim)`) : undefined}>
+            <Select label="Policy" name="policy_id" value={form.policy_id} onChange={change} error={errors.policy_id}>
               <option value="">Select policy</option>
               {active.map((p) => <option key={p.id} value={p.id}>{p.policy_number} · {p.policy_type} · {p.member_name}</option>)}
             </Select>
+            {policy && (
+              <div data-testid="coverage-usage" style={{ marginTop: 8, padding: "10px 12px", background: "#f4f7fb", borderRadius: 8 }}>
+                <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                  <span>Total coverage: <b>{inr(total)}</b></span>
+                  {!isLife && <span>Used: <b>{inr(used)}</b></span>}
+                  <span>{isLife ? "Max claim" : "Remaining"}: <b style={{ color: "#1f8a4c" }}>{inr(limit)}</b></span>
+                </div>
+                {!isLife && (
+                  <div style={{ height: 8, background: "#dde4ee", borderRadius: 4, marginTop: 8, overflow: "hidden" }}>
+                    <div style={{ width: `${usedPct}%`, height: "100%", background: usedPct > 80 ? "#d9534f" : usedPct > 50 ? "#e0a030" : "#3c9a5f" }} />
+                  </div>)}
+                {!isLife && <div className="cell-sub" style={{ marginTop: 4 }}>{usedPct}% of the coverage is already used by approved claims.</div>}
+              </div>)}
           </div>
-          <Field label="Claim amount (Rs.)" name="claim_amount" type="number" min="1" step="0.01" value={form.claim_amount} onChange={change} error={errors.claim_amount} />
+          <Field label="Claim amount (Rs.)" name="claim_amount" type="number" min="1" step="0.01" value={form.claim_amount} onChange={change} error={liveAmountErr || errors.claim_amount} />
           <Field label="Incident date" name="incident_date" type="date" max={todayISO()}
                  min={policy ? String(policy.start_date).slice(0, 10) : undefined} value={form.incident_date} onChange={change} error={errors.incident_date} />
           <div className="span-2">
@@ -121,8 +142,8 @@ function ClaimForm({ policies, presetPolicy, onClose, onSaved }) {
                    hint="Printed on your bill. If you upload a bill we also read it automatically. The same bill cannot be claimed twice." />
           </div>
           <div className="span-2">
-            <Field label="Supporting document (optional)" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={pickFile}
-                   error={errors.file} hint="PDF, JPG or PNG, up to 5 MB (bills, reports, FIR, photos)" />
+            <Field label="Supporting document (optional)" type="file" accept=".pdf,image/*,.jfif" onChange={pickFile}
+                   error={errors.file} hint="PDF or any picture (JPG, PNG, WEBP, GIF...), up to 5 MB. Pictures are converted to JPG automatically." />
             {reading && <p className="muted small">Reading your document...</p>}
             {ocr && (
               <Alert tone={ocr.readable ? "green" : "amber"}>

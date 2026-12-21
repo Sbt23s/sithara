@@ -125,7 +125,18 @@ def claim_review_report(claim_id: int, staff=Depends(require_permission("claims:
     reasons = json.loads(reasons) if isinstance(reasons, str) else (reasons or [])
     r.kv([("Risk score", f"{c['risk_score']} / 100 ({c['risk_level']})" if c["risk_score"] is not None else "n/a"),
           ("Anomaly model", "Unusual pattern" if c["anomaly_flag"] else "Normal")])
-    r.table([["Reasons"]] + [[x] for x in reasons] if reasons else [["Reasons"], ["No specific risk factors found"]], [1])
+    from app.routers import admin as adm
+    full = query(adm.CLAIM_SELECT + adm.CLAIM_FROM + " WHERE cl.id=%s", (claim_id,), one=True)
+    full = adm.tidy(full) if full else {}
+    if full.get("factors"):
+        r.table([["Risk check", "This claim", "Result", "Score effect"]] +
+                [[x["label"], str(x["value"]), "RISK" if x["flagged"] else "OK",
+                  "-" if x["points"] is None else f"{x['points']:+} pts"] for x in full["factors"]], [0.4, 0.28, 0.14, 0.18])
+        extra = full.get("extra_reasons") or []
+        if extra:
+            r.table([["Other findings"]] + [[x] for x in extra], [1])
+    else:
+        r.table([["Reasons"]] + [[x] for x in reasons] if reasons else [["Reasons"], ["No specific risk factors found"]], [1])
     o = c.get("ocr_json")
     o = json.loads(o) if isinstance(o, str) else o
     if o:

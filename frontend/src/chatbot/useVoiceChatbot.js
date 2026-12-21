@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api";
 
+let speakToken = 0;   // a newer speak()/stop invalidates older sentence chains
 export function cleanTextForSpeech(raw) {
   if (!raw) return "";
   return raw
@@ -96,6 +97,7 @@ export function useVoiceChatbot({
   }, [stopMeter]);
 
   const stopSpeaking = useCallback(() => {
+    speakToken++;
     if (ttsSupported) {
       try {
         window.speechSynthesis.cancel();
@@ -346,22 +348,45 @@ export function useVoiceChatbot({
       }
 
       try {
-        const utter = new SpeechSynthesisUtterance(clean);
-        const targetPrefix = lang === "ta" ? "ta" : "en";
-        const matched =
-          voices.find((v) => v.lang.toLowerCase() === (lang === "ta" ? "ta-in" : "en-in")) ||
-          voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix));
-        if (matched) utter.voice = matched;
-        utter.lang = lang === "ta" ? "ta-IN" : "en-IN";
-        utter.rate = Math.min(2.0, Math.max(0.6, Number(ttsRate) || 1.0));
-        utter.onend = () => {
-          setSpeakingId(null);
-          onEndCallback?.();
+        const synth = window.speechSynthesis;
+        const all = (synth.getVoices() || []).length ? synth.getVoices() : voices;
+        const prefix = lang === "ta" ? "ta" : "en";
+        const exact = lang === "ta" ? "ta-in" : "en-in";
+        const pool = all.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(prefix));
+        // prefer natural / online voices, then the India accent, then anything in the language
+        const score = (v) => (/natural|online|google/i.test(v.name) ? 2 : 0) + (v.lang.toLowerCase().replace("_", "-") === exact ? 1 : 0);
+        const matched = [...pool].sort((x, y) => score(y) - score(x))[0];
+        if (!matched && lang === "ta") {
+          onErrorRef.current?.("No Tamil voice is installed on this device. Add one in Windows Settings > Time & language > Speech, or use Chrome/Edge.");
+        }
+        // long answers are spoken sentence by sentence (browsers stop a single long utterance after ~15 s)
+        const parts = (clean.match(/[^.!?।\n]+[.!?।]?/g) || [clean]).map((t) => t.trim()).filter(Boolean);
+        const chunks = [];
+        let cur = "";
+        for (const part of parts) {
+          if ((cur + " " + part).length > 180 && cur) { chunks.push(cur); cur = part; } else cur = (cur + " " + part).trim();
+        }
+        if (cur) chunks.push(cur);
+        const rate = Math.min(2.0, Math.max(0.6, Number(ttsRate) || 1.0));
+        const myToken = ++speakToken;
+        let stopped = false;
+        const playChunk = (i) => {
+          if (stopped || myToken !== speakToken) return;
+          if (i >= chunks.length) { setSpeakingId(null); onEndCallback?.(); return; }
+          const u = new SpeechSynthesisUtterance(chunks[i]);
+          if (matched) u.voice = matched;
+          u.lang = matched?.lang || (lang === "ta" ? "ta-IN" : "en-IN");
+          u.rate = rate;
+          u.onend = () => playChunk(i + 1);
+          u.onerror = (ev) => {
+            if (ev.error === "interrupted" || ev.error === "canceled") { stopped = true; return; }
+            setSpeakingId(null);
+            onErrorRef.current?.("Could not play the voice. Check the device volume and try again.");
+          };
+          synth.speak(u);
         };
-        utter.onerror = () => {
-          setSpeakingId(null);
-        };
-        window.speechSynthesis.speak(utter);
+        // Chrome ignores speak() right after cancel(); wait a moment, and wake a paused engine
+        setTimeout(() => { try { synth.resume(); } catch {} playChunk(0); }, 120);
       } catch {
         setSpeakingId(null);
       }

@@ -281,11 +281,18 @@
   z-index: 120;
   display: flex;
   justify-content: flex-end;
+  align-items: flex-end;
+  padding: 16px;
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
 }
 
 .cg-drawer {
-  width: min(860px, 100vw);
-  height: 100vh;
+  pointer-events: auto;
+  width: min(400px, calc(100vw - 32px));
+  height: min(600px, calc(100vh - 32px));
+  border-radius: 16px;
   background: #ffffff;
   display: flex;
   flex-direction: column;

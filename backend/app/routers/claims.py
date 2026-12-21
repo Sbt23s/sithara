@@ -34,16 +34,21 @@ CLAIM_SELECT = """SELECT cl.id, cl.policy_id, cl.claim_amount, cl.reason, cl.inc
 
 
 async def read_upload(document: UploadFile):
-    """Validate a claim document (type, size, real content) and return (ext, bytes)."""
+    """Validate a claim document and return (ext, bytes). Any picture is converted to a normal JPG."""
+    from app.imaging import is_image_name, to_jpg, FRIENDLY
     ext = os.path.splitext(document.filename or "")[1].lower()
-    if ext not in ALLOWED:
-        raise HTTPException(400, "Only PDF, JPG or PNG files are allowed")
+    if ext != ".pdf" and not is_image_name(document.filename):
+        raise HTTPException(400, f"Only {FRIENDLY} files are allowed")
     content = await document.read()
+    if not content:
+        raise HTTPException(400, "The file is empty")
     if len(content) > cfg.get("max_upload_mb") * 1024 * 1024:
         raise HTTPException(400, f"File is larger than {cfg.get('max_upload_mb')} MB")
-    if not content.startswith(MAGIC[ext]):
-        raise HTTPException(400, "File content does not match its extension")
-    return ext, content
+    if ext == ".pdf":
+        if not content.startswith(b"%PDF"):
+            raise HTTPException(400, "This file is not a real PDF")
+        return ".pdf", content
+    return ".jpg", await run_in_threadpool(to_jpg, content)
 
 
 def normalize_invoice(v):

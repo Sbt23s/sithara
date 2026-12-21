@@ -2,20 +2,28 @@
 
 React 18 + Vite · Python FastAPI · MySQL · scikit-learn · RapidOCR
 
-## 1. First-time setup
+## Quick start on Windows
+1. Install Git, Python 3.12/3.13, Node.js 20+, MySQL 8. 2. `git clone https://github.com/Sbt23s/sithara.git`. 3. Double-click `setup.bat` (once), then `start.bat`; `stop.bat` stops it.
+
+## 1. First-time setup (full step-by-step: User Manual chapter 17)
 ```
-# MySQL: create the database, then apply the SQL files in this order
-cd backend
+git clone https://github.com/Sbt23s/sithara.git ; cd sithara\backend
+python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.example .env                           # then edit .env: DB_PASSWORD, JWT_SECRET
+# apply the SQL files in this order (schema.sql creates the database)
 .\venv\Scripts\python.exe run_sql.py ..\database\schema.sql
 .\venv\Scripts\python.exe run_sql.py ..\database\phase5_1.sql
 .\venv\Scripts\python.exe run_sql.py ..\database\phase5_3.sql
 .\venv\Scripts\python.exe run_sql.py ..\database\phase6_1.sql
 .\venv\Scripts\python.exe run_sql.py ..\database\phase6_1b.sql
-.\venv\Scripts\python.exe -m ml.train            # trains the fraud model (synthetic data)
-.\venv\Scripts\python.exe create_admin.py        # interactive: creates an admin / reviewer
+.\venv\Scripts\python.exe run_sql.py ..\database\phase6_2.sql
+.\venv\Scripts\python.exe run_sql.py ..\database\phase7_chatbot.sql
+.\venv\Scripts\python.exe run_sql.py ..\database\phase8_insights.sql
+.\venv\Scripts\python.exe create_admin.py     # interactive: creates an admin / reviewer
 ```
-`backend/.env` needs: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, JWT_SECRET, FRONTEND_ORIGIN=http://localhost:5178
+`backend/.env` needs: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, JWT_SECRET, FRONTEND_ORIGIN=http://localhost:5178.
+The first model (v1) is included in `backend/ml/models`; run `python -m ml.train` only if the ML Model page shows no model.
 
 ## 2. Run
 ```
