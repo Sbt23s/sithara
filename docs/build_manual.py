@@ -77,7 +77,7 @@ table([["For", "Customers · Claim reviewers · Administrators · Project evalua
        ["Technology", "React · Python FastAPI · MySQL · scikit-learn (machine learning) · RapidOCR"],
        ["Address", "Web application: http://localhost:5178 (API: http://localhost:8000)"]], [30, 140], head=False)
 S.append(Spacer(1, 16))
-S.append(Paragraph("<b>How to use this manual.</b> Read Chapter 1, then jump to the chapter for your role: Customer (3), Reviewer (4) or Administrator (5). "
+S.append(Paragraph("<b>How to use this manual.</b> To <b>install the application on a computer, read Chapter 17 first</b> (step by step with pictures). Then read Chapter 1 and jump to the chapter for your role: Customer (3), Reviewer (4) or Administrator (5). "
                    "Every task is written as numbered steps with a screenshot. Chapter 6 explains the AI in plain language and shows the test results. "
                    "Chapter 7 is a ready checklist to test the whole system.", B))
 pb()
@@ -114,21 +114,26 @@ table([["Role", "Can do", "Cannot do"],
        ["Reviewer", "See all claims sorted by risk, read AI reasons and bill check, Approve / Reject, download claim and overview reports", "Change settings, users, companies; see customers' family pages"],
        ["Administrator", "Everything a reviewer can do, plus families, all policies, companies, users and roles, System Settings, ML model management, login-page branding, audit log", "Nothing is hidden, but every change is recorded in the audit log"]],
       [28, 82, 60])
-h2("1.3 Starting the application (one-time help for the person installing it)")
-p("Open two PowerShell windows.")
-steps(["<b>Window 1 (backend).</b> Type: <font face='Courier'>cd d:\\Downloads-old\\sithara\\insurance-ai\\backend</font> then "
+h2("1.3 Starting and stopping the application")
+p("<b>The easy way (recommended).</b> Open the project folder (for example <b>D:\\sithara</b>) and <b>double-click start.bat</b>. Two black windows open (do not close them) and, after about 15 seconds, the browser shows the sign-in page at <b>http://localhost:5178</b>. When you finish, <b>double-click stop.bat</b>. "
+  "The very first time on a new computer you must run <b>setup.bat</b> once: all steps with pictures are in <b>Chapter 17</b>.")
+p("<b>For the developer (typed commands).</b> Open two PowerShell windows:")
+steps(["<b>Window 1 (backend).</b> <font face='Courier'>cd D:\\sithara\\backend</font> then "
        "<font face='Courier'>.\\venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8000</font>",
-       "<b>Window 2 (frontend).</b> Type: <font face='Courier'>cd d:\\Downloads-old\\sithara\\insurance-ai\\frontend</font> then <font face='Courier'>npm run dev</font>",
+       "<b>Window 2 (frontend).</b> <font face='Courier'>cd D:\\sithara\\frontend</font> then <font face='Courier'>npm run dev</font>",
        "Open <b>http://localhost:5178</b> in Chrome. You should see the sign-in page.",
        "To check the backend, open <b>http://localhost:8000/health</b>. It must show <font face='Courier'>{\"status\":\"ok\"}</font>."])
-tip("If the page is blank, press <b>Ctrl + Shift + R</b>. If it is still blank, stop the frontend window with Ctrl+C and run <font face='Courier'>npx vite --force</font>.")
-h2("1.4 Demo accounts")
+tip("If the page is blank, press <b>Ctrl + Shift + R</b>. If it is still blank, double-click <b>stop.bat</b> and then <b>start.bat</b>.")
+h3("How to open a command window in the right folder (needed for a few admin tasks)")
+p("Some tasks (new staff account, forgotten password) need one typed command inside the <b>backend</b> folder. The easy way: open the project folder in File Explorer, open the folder <b>backend</b>, click once in the <b>address bar</b> at the top (where the folder path is shown), type <b>cmd</b> and press Enter. A black window opens <b>already in the backend folder</b>. Then type the command given in this manual and press Enter.")
+h2("1.4 Demo accounts (developer demo computer only)")
+p("These accounts exist only on the developer's demo computer. On a new installation <b>they do not exist</b>: you sign in with the <b>administrator account you created in setup.bat</b> (Chapter 17.4) and register customers yourself.")
 table([["Role", "Email", "Password"],
        ["Customer", "ravi@test.com", "Test@1234"],
        ["Reviewer", "reviewer@claimguard.com", "review12345"],
        ["Administrator", "admin@claimguard.com", "admin12345"]], [35, 80, 55])
 warn("These are demo passwords shown in the development build only. The reviewer and admin passwords must first be set once with "
-     "<font face='Courier'>python reset_password.py</font> (Chapter 8). Before giving the system to a real client, change them to strong passwords.")
+     "<font face='Courier'>reset_password.py</font> (Chapter 8). Before giving the system to a real client, change them to strong passwords.")
 pb()
 
 # =============================================================== 2
@@ -318,7 +323,7 @@ h2("5.7 Audit log")
 shot("39_audit", "Figure 5.12: Audit log of important actions.", 100)
 bl(["Records sign-ins, failed sign-ins, password changes and resets, role and company changes, claim decisions, settings and branding changes, model training and activation, and deletions.", "Use the filter box to search, for example 'settings'."])
 h2("5.8 Creating staff accounts and resetting a staff password")
-steps(["Open PowerShell in the backend folder.", "New staff: <font face='Courier'>.\\venv\\Scripts\\python.exe create_admin.py</font> and answer the questions.",
+steps(["Open a black window in the <b>backend</b> folder (type <b>cmd</b> in the address bar of that folder, see 1.3).", "New staff: <font face='Courier'>.\\venv\\Scripts\\python.exe create_admin.py</font> and answer the questions.",
        "Forgot a staff password: <font face='Courier'>.\\venv\\Scripts\\python.exe reset_password.py</font>, type the email and the new password twice."])
 pb()
 
@@ -513,9 +518,10 @@ pb()
 # =============================================================== 8
 h1("8. Troubleshooting and FAQ")
 table([["Problem", "Solution"],
-       ["Blank white page", "Press Ctrl + Shift + R. If still blank: stop the frontend (Ctrl+C) and run <font face='Courier'>npx vite --force</font>. Press F12 > Console and note any red message."],
-       ["'Cannot reach the server'", "The backend is not running. Start Window 1 of section 1.3 and check http://localhost:8000/health."],
-       ["I forgot the admin or reviewer password", "In the backend folder run <font face='Courier'>.\\venv\\Scripts\\python.exe reset_password.py</font> and type the email and a new password (10+ characters, letters and numbers) twice."],
+       ["The application will not start or hangs", "Double-click <b>stop.bat</b>, wait 5 seconds, then <b>start.bat</b>. If it still fails see Chapter 17.8 (problem table). Make sure the MySQL service is running."],
+       ["Blank white page", "Press Ctrl + Shift + R. If still blank: double-click <b>stop.bat</b>, then <b>start.bat</b>. Press F12 > Console and note any red message."],
+       ["'Cannot reach the server'", "The backend is not running. Double-click <b>start.bat</b> (or stop.bat then start.bat) and check http://localhost:8000/health."],
+       ["I forgot the admin or reviewer password", "Open a black window in the <b>backend</b> folder (section 1.3) and run <font face='Courier'>.\\venv\\Scripts\\python.exe reset_password.py</font> and type the email and a new password (10+ characters, letters and numbers) twice."],
        ["Reset email does not arrive", "If no SMTP is configured the email is only in Admin > System Settings > View email outbox. Open the link from there. For real delivery enter SMTP details."],
        ["Bill reading is slow the first time", "The reading engine loads once (5 to 10 seconds). After that it takes about 2 to 4 seconds."],
        ["Bill could not be read", "Use a clear, straight, well-lit photo or the original PDF. You can still submit; the reviewer will check it by hand."],
