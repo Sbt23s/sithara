@@ -73,7 +73,7 @@ S.append(Spacer(1, 10))
 S.append(Paragraph("Intelligent Family Insurance Management, Claim Analysis and Fraud Risk Prediction System", B))
 S.append(Spacer(1, 18))
 table([["For", "Customers · Claim reviewers · Administrators · Project evaluators"],
-       ["Version", "1.5 · 22 December 2026"],
+       ["Version", "1.6 · 22 December 2026"],
        ["Technology", "React · Python FastAPI · MySQL · scikit-learn (machine learning) · RapidOCR"],
        ["Address", "Web application: http://localhost:5178 (API: http://localhost:8000)"]], [30, 140], head=False)
 S.append(Spacer(1, 16))
@@ -99,8 +99,7 @@ table([["Chapter", "What you will find"],
        ["14. New AI features (v1.2)", "Policy document reading (OCR) step by step, duplicate bill detection, claim description check, AI family insights + PDF, F1-score and confusion matrix, 'why this score' explanation, claim forecast, company verification history"],
        ["15. ML Model page: step by step", "Every card of the Admin > ML Model page explained and used step by step: live model, versions, F1 and confusion matrix, training from reviewer decisions and CSV, activate and rollback, simulator, monitor, forecast, auto-learning, what the numbers mean"],
        ["16. Input rules and error messages", "What every input box accepts, why a value is refused, and the exact message shown, for all pages"],
-       ["17. Setting up on another computer", "Step-by-step installation on a new laptop: software, download from GitHub, MySQL, backend, frontend, first check, moving old data, daily start and stop, problem solving"],
-       ["18. Easy start guide for beginners", "For a client with no computer knowledge: install four programs, double-click setup.bat once, then start.bat every day; first use, stop, data care and a simple problem table"]], [45, 125])
+       ["17. Installing and running on another computer", "Beginner step-by-step with pictures: three programs, ZIP, setup.bat (database created automatically), start.bat, first use, stop.bat, data care and a problem table"]], [45, 125])
 pb()
 
 # =============================================================== 1
@@ -950,7 +949,6 @@ table([["Box", "Rule", "Message you will see"],
 tip("If you ever see a message that is not clear, note the page and the box and tell the administrator: every message in the application is meant to say what to correct.")
 
 # =============================================================== 17
-pb()
 _N = [0]
 def h2c(t):
     _N[0] = 0; h2(t)
@@ -959,222 +957,103 @@ def csteps(items):
         _N[0] += 1
         S.append(Paragraph(f"<b>{_N[0]}.</b>&nbsp; {t}", STEP))
     S.append(Spacer(1, 4))
-h1("17. Setting up the application on another computer")
-p("Use this chapter when you must run ClaimGuard on a new laptop (for a demo, a viva, or the client's machine). "
-  "Every step is written exactly as you type it. Lines in the grey boxes are <b>commands</b>: type or paste them in a terminal and press Enter. "
-  "The steps are for <b>Windows 10 / 11</b> with PowerShell. A short note for Mac / Linux is at the end of 17.4.")
-h2c("17.0 The easy way: three double-clicks")
-p("The project contains three small helper files in its main folder, so a client does not have to type commands:")
-table([["File", "What it does", "When"],
-       ["<b>setup.bat</b>", "Checks Python and Node, creates the Python environment, installs everything, asks for the MySQL password and writes the .env file, creates all database tables, offers to create the admin account, installs the web packages.", "Once, on a new computer (5 to 20 minutes)"],
-       ["<b>start.bat</b>", "Starts the backend and the frontend in two windows and opens the browser at http://localhost:5178.", "Every time you want to use the application"],
-       ["<b>stop.bat</b>", "Closes both windows and stops the application.", "When you finish"]], [30, 100, 40])
-csteps(["Install Git, Python, Node.js and MySQL Server (table in 17.1) and restart the computer.",
-        "Download the code (17.2).",
-        "Open the project folder in File Explorer and <b>double-click setup.bat</b>. Answer the questions: the MySQL root password (typing is hidden), then <b>Y</b> to create the admin account and type its details.",
-        "When it says <i>Setup finished</i>, <b>double-click start.bat</b>. The browser opens the ClaimGuard login page."])
-warn("If a window shows [ERROR], read the message, find it in the table of 17.9, fix it and double-click setup.bat again; it is safe to repeat. The sections 17.4 and 17.5 below explain the same work as typed commands, in case you prefer them or a helper file does not run.")
-h2c("17.1 What to install first")
-table([["Software", "Version", "Where to get it", "Notes"],
-       ["Git", "Any recent", "git-scm.com/downloads", "Needed to download the code. Keep all default options."],
-       ["Python", "3.12 or 3.13", "python.org/downloads", "On the first installer screen tick <b>Add python.exe to PATH</b>."],
-       ["Node.js", "20 LTS or newer", "nodejs.org", "Installs both node and npm."],
-       ["MySQL Server", "8.0 or newer", "dev.mysql.com/downloads/installer", "Choose <b>Server only</b> or Developer Default. Set a root password and <b>write it down</b>. Keep the service set to start automatically."],
-       ["Editor (optional)", "VS Code", "code.visualstudio.com", "Handy to edit the .env file and see the code."]], [30, 28, 50, 62])
-p("The computer needs about 4 GB of free disk space (the Python packages are large) and at least 4 GB of RAM. Internet is needed only for the installation and the download; "
-  "the running application works fully offline (OCR and the AI models run on the computer itself).")
-warn("After installing Python, Node and Git, <b>close every open terminal and open a new one</b>, otherwise the new programs are not found. "
-     "Check the installation by typing the three commands below; each must print a version number.")
-S.append(Preformatted("git --version\npython --version\nnode --version", CODE))
-h2c("17.2 Download the code")
-csteps(["Choose a folder, for example drive D. Open <b>PowerShell</b> (Start menu, type PowerShell).",
-       "Type the commands below. The first moves to drive D, the second downloads the project, the third enters it.",
-       "Type <b>dir</b>. You must see the folders <b>backend</b>, <b>frontend</b>, <b>database</b> and <b>docs</b>."])
-S.append(Preformatted("cd D:\\\ngit clone https://github.com/Sbt23s/sithara.git\ncd sithara\ndir", CODE))
-tip("If the project is given to you as a ZIP or pen-drive copy instead, unzip it and use <b>cd</b> to enter that folder. Delete any old <b>venv</b> and <b>node_modules</b> folders inside it: they do not work on another computer and are created again below.")
-warn("The secret file <b>.env</b> is never stored on GitHub (on purpose). You create it in 17.4 step 4.")
-h2c("17.3 Check that MySQL is running")
-csteps(["Press <b>Windows + R</b>, type <b>services.msc</b>, press Enter.",
-       "Find <b>MySQL80</b> (or MySQL). Its status must be <b>Running</b>. If not, right-click it and choose <b>Start</b>.",
-       "You do <b>not</b> need to create the database by hand: the setup file in step 17.4 creates the database <b>insurance_ai</b> itself."])
-h2c("17.4 Set up and start the backend (the server)")
-p("The backend is the Python program that holds the logic, the AI and the connection to MySQL. Do all steps in the first PowerShell window.")
-csteps(["<b>Go to the backend folder:</b>"])
-S.append(Preformatted("cd D:\\sithara\\backend", CODE))
-csteps(["<b>Create the Python environment</b> (a private folder called venv for this project's packages). Takes about a minute:"])
-S.append(Preformatted("python -m venv venv", CODE))
-csteps(["<b>Install the packages</b> (FastAPI, scikit-learn, OCR and others). This downloads about 1 GB and takes 5 to 15 minutes. Wait until the prompt returns. Red warnings about pip version are harmless; an <b>ERROR</b> line is not (see 17.9):"])
-S.append(Preformatted(".\\venv\\Scripts\\python.exe -m pip install --upgrade pip\n.\\venv\\Scripts\\python.exe -m pip install -r requirements.txt", CODE))
-csteps(["<b>Create the settings file.</b> Copy the example and open it in Notepad:"])
-S.append(Preformatted("copy .env.example .env\nnotepad .env", CODE))
-p("Change these lines, then save (Ctrl+S) and close Notepad:")
-table([["Line in .env", "What to write"],
-       ["DB_HOST=localhost", "Leave as it is."],
-       ["DB_PORT=3306", "Leave as it is."],
-       ["DB_USER=root", "Leave as it is (or your MySQL user)."],
-       ["DB_PASSWORD=change-me", "Replace <b>change-me</b> with the MySQL root password you set in 17.1. No spaces, no quotes."],
-       ["DB_NAME=insurance_ai", "Leave as it is."],
-       ["JWT_SECRET=change-me-to-...", "Replace with a long random text. To make one, run: <b>.\\venv\\Scripts\\python.exe -c \"import secrets; print(secrets.token_urlsafe(48))\"</b> and paste the result."],
-       ["FRONTEND_ORIGIN=http://localhost:5178", "Leave exactly like this (it must match the web address in 17.5)."]], [60, 110])
-csteps(["<b>Create the tables.</b> Run the eight setup files <b>in this order</b>, one after the other. Each prints a short result such as <i>applied</i> or <i>already done</i>; both are fine. A line starting with <b>ERROR</b> or a red message means something is wrong (see 17.9):"])
-S.append(Preformatted(".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\schema.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase5_1.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase5_3.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase6_1.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase6_1b.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase6_2.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase7_chatbot.sql\n"
-                      ".\\venv\\Scripts\\python.exe run_sql.py ..\\database\\phase8_insights.sql", CODE))
-csteps(["<b>Create the administrator account.</b> The program asks questions; answer each and press Enter. Type <b>admin</b> as the role, your name, email, a 10-digit mobile number, then a password of at least 10 characters with letters and numbers (the password is not shown while you type: this is normal). Run it a second time with the role <b>reviewer</b> to make a claim reviewer:"])
-S.append(Preformatted(".\\venv\\Scripts\\python.exe create_admin.py", CODE))
-csteps(["<b>The AI model.</b> The first model (v1) is already inside the downloaded folder (backend\\ml\\models). You do not need to train. Only if the Admin > ML Model page later says <i>no model</i>, create one with:"])
-S.append(Preformatted(".\\venv\\Scripts\\python.exe -m ml.train", CODE))
-csteps(["<b>Start the backend.</b> Leave this window open while you use the application:"])
-S.append(Preformatted(".\\venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8000", CODE))
-csteps(["<b>Check it.</b> The window shows <i>Application startup complete</i>. Open a browser and go to <b>http://localhost:8000/health</b>: it must show <b>{\"status\":\"ok\"}</b>. The page <b>http://localhost:8000/docs</b> lists every API (useful to show an examiner)."])
-tip("<b>Mac / Linux:</b> use <b>python3 -m venv venv</b>, then <b>source venv/bin/activate</b>, and afterwards write <b>python</b> instead of <b>.\\venv\\Scripts\\python.exe</b>; use <b>cp</b> instead of <b>copy</b>, and <b>/</b> instead of <b>\\</b> in paths. Everything else is the same.")
-h2c("17.5 Set up and start the frontend (the web pages)")
-p("Open a <b>second</b> PowerShell window (the first one is busy running the backend).")
-csteps(["Go to the frontend folder and create its settings file:"])
-S.append(Preformatted("cd D:\\sithara\\frontend\ncopy .env.example .env", CODE))
-csteps(["Open <b>.env</b> (type <b>notepad .env</b>). It must contain <b>VITE_API_URL=http://localhost:8000</b>. Save and close.",
-       "Install the web packages (3 to 5 minutes, needs internet):"])
-S.append(Preformatted("npm install", CODE))
-csteps(["Start the web application:"])
-S.append(Preformatted("npm run dev", CODE))
-csteps(["The window shows <b>Local: http://localhost:5178/</b>. Open that address in Chrome or Edge. The ClaimGuard login page appears."])
-h2c("17.6 First check: is everything working?")
-table([["#", "Do this", "You must see"],
-       ["1", "Open http://localhost:5178 and click Register. Create a customer account.", "A message that the account is created; the customer dashboard opens."],
-       ["2", "Sign out. Sign in with the <b>admin</b> account made in 17.4.", "The Administrator overview page with the left menu (Claims Review, Companies, ML Model ...)."],
-       ["3", "Admin > ML Model.", "A live model <b>v1</b> with its accuracy numbers."],
-       ["4", "Sign in as the customer. Add a family member, a policy, then submit a claim with a bill picture.", "The claim is saved. Reviewer / admin see its AI risk score; the customer does not."],
-       ["5", "Sign in as admin > Claims Review > open the claim.", "Risk score, the reasons, and the Approve / Reject buttons."]], [8, 90, 72])
-p("If all five work, the new computer is ready. Chapter 7 contains the full acceptance checklist.")
-h2c("17.7 Move your existing data from the old computer (optional)")
-p("A new install starts <b>empty</b>. To bring the old users, policies and claims, do the following. If you do this, skip the <b>create_admin</b> step (17.4 step 6) because the accounts come with the data.")
-csteps(["<b>On the old computer</b>, in PowerShell, make a backup of the database (type the MySQL password when asked). If the command is not found, use the full path: <b>\"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe\"</b>:"])
-S.append(Preformatted("mysqldump -u root -p insurance_ai > insurance_ai_backup.sql", CODE))
-csteps(["Copy two things to the new computer with a pen-drive: the file <b>insurance_ai_backup.sql</b> and the folder <b>backend\\uploads</b> (the uploaded bills and documents).",
-       "<b>On the new computer</b>, after step 17.4 step 4 (the .env file), create the empty database and load the backup:"])
-S.append(Preformatted("mysql -u root -p -e \"CREATE DATABASE IF NOT EXISTS insurance_ai\"\nmysql -u root -p insurance_ai < insurance_ai_backup.sql", CODE))
-csteps(["Put the copied <b>uploads</b> folder inside <b>D:\\sithara\\backend</b> (replace the empty one), then run the eight setup files of 17.4 step 5 once more: they only add what is missing and are safe to repeat."])
-h2c("17.8 Every day: start and stop")
-table([["Action", "How"],
-       ["Start", "Make sure the MySQL service is running. Window 1: <b>cd D:\\sithara\\backend</b> then <b>.\\venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8000</b>. Window 2: <b>cd D:\\sithara\\frontend</b> then <b>npm run dev</b>. Open http://localhost:5178."],
-       ["Stop", "Click in each window and press <b>Ctrl + C</b>, then close the window."],
-       ["Update to the newest code", "<b>cd D:\\sithara</b> then <b>git pull</b>. If the update added new files in the database folder, run them with run_sql.py (safe to repeat). If packages changed, repeat the pip install and npm install commands."],
-       ["Make an installable web build (optional)", "<b>cd D:\\sithara\\frontend</b> then <b>npm run build</b>. The ready files appear in the <b>dist</b> folder."]], [42, 128])
-h2c("17.9 If something goes wrong")
-table([["What you see", "Reason", "What to do"],
-       ["'python' or 'git' or 'node' is not recognized", "The program is not installed, or the terminal was open during installation.", "Install it (17.1), tick Add to PATH for Python, close the terminal and open a new one."],
-       ["Running scripts is disabled on this system", "Windows blocks script files.", "This guide does not use activate, so use the commands exactly as written (.\\venv\\Scripts\\python.exe ...). Or run: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned."],
-       ["pip install shows ERROR ... building wheel / No matching distribution", "Python version is too new or too old, or internet dropped.", "Install Python 3.12 or 3.13 (64-bit), delete the venv folder and repeat steps 2 and 3. Check the internet."],
-       ["Access denied for user 'root'@'localhost'", "DB_PASSWORD in backend\\.env is wrong.", "Open backend\\.env, correct the MySQL password, save, stop the backend (Ctrl + C) and start it again."],
-       ["Can't connect to MySQL server on 'localhost'", "The MySQL service is stopped.", "services.msc > MySQL80 > Start (17.3)."],
-       ["Unknown database 'insurance_ai'", "schema.sql was not run.", "Run the first file of 17.4 step 5, then the rest."],
-       ["WinError 10013 / address already in use (port 8000), or Port 5178 is already in use", "An older copy of the program is still running.", "Close the old windows. Or find and stop it: <b>netstat -ano | findstr :8000</b>, then <b>taskkill /PID number /F</b> (use the last number of the line). Same for 5178."],
-       ["Login page shows 'Network Error' or the page is blank", "The backend is not running, or VITE_API_URL / FRONTEND_ORIGIN is wrong.", "Open http://localhost:8000/health. If it fails, start the backend. Check that frontend\\.env has VITE_API_URL=http://localhost:8000 and backend\\.env has FRONTEND_ORIGIN=http://localhost:5178, then restart both."],
-       ["Everyone is signed out after each restart", "JWT_SECRET is empty in backend\\.env.", "Put a long random value (17.4 step 4)."],
-       ["The first bill / document upload is slow", "The OCR engine loads for the first time.", "Wait about 10 to 20 seconds; later uploads are fast."],
-       ["Forgot-password email is not received", "No email (SMTP) is set; emails are only recorded.", "Admin > System Settings > Email: enter the SMTP details (Gmail needs an App Password), save and send a test email. Without SMTP, open Admin > System Settings > View email outbox."],
-       ["MemoryError or 'not enough disk space'", "The computer is short of memory or the C: drive is nearly full.", "Close other programs and free at least 2 GB on drive C. Restart the backend."]], [52, 50, 68])
-tip("Keep the two PowerShell windows open while you present. If the page looks wrong after an update, press <b>Ctrl + F5</b> in the browser to reload it fully.")
-
-# =============================================================== 18
 pb()
-h1("18. Easy start guide for beginners (no computer knowledge needed)")
-p("This chapter is written for a person who has <b>never</b> installed a program like this. Follow the steps in order, exactly as written, and do not skip any. "
-  "Each step says <b>what to do</b> and <b>what you will see</b>. The whole job takes about <b>40 to 60 minutes the first time</b> (most of it is waiting for downloads). "
-  "After that, using the application takes <b>two double-clicks</b>.")
-table([["Words used here", "Meaning"],
+h1("17. Installing and running ClaimGuard on another computer")
+p("This chapter is for a person who has <b>never</b> installed a program like this. Follow the steps in order, exactly as written. Every step says what to do and what you will see. "
+  "It was tested on a clean copy of the project: the setup program creates the database and all tables, and then the application starts and stops correctly. "
+  "The first installation takes <b>40 to 60 minutes</b> (most of it is waiting for downloads). After that you only <b>double-click start.bat</b>.")
+table([["Word", "Meaning"],
        ["Click / Double-click", "Press the left mouse button once / twice quickly."],
-       ["Folder", "A place on the computer that holds files (like a drawer)."],
        ["Black window", "A command window. The application works inside it. <b>Do not close it</b> while you use the application."],
-       ["Browser", "Google Chrome or Microsoft Edge, the program you use to open websites."]], [45, 125])
-h2c("18.1 Before you start: what you need")
-bl(["A Windows 10 or Windows 11 computer or laptop.",
-    "<b>Internet</b> for the first installation (about 1.5 GB of downloads).",
-    "About <b>5 GB of free space</b> on the disk, and at least 4 GB of memory (RAM).",
-    "The ClaimGuard project folder. Your supplier gives it as a <b>ZIP file / pen-drive</b> (easiest), or you download it from GitHub (18.7).",
-    "A pen and paper: you will write down <b>two passwords</b>: the MySQL password (18.2) and the admin password (18.4)."])
-warn("Use an account that is an <b>Administrator</b> on the computer, otherwise Windows may refuse to install programs. If Windows asks <i>Do you want to allow this app to make changes?</i>, click <b>Yes</b>.")
-h2c("18.2 Install four free programs (one time only)")
-p("Install them in this order. After each one, click <b>Next</b> or <b>Install</b> and wait. <b>Do not change the other options</b> unless this guide tells you.")
-h3("Program 1 of 4: Python")
-csteps(["Open the browser and go to <b>python.org/downloads</b>.",
-        "Click the big yellow button <b>Download Python 3.12.x</b> (any 3.12 or 3.13 is fine). Wait for the file to download, then open it.",
-        "<b>Very important:</b> on the first screen, at the bottom, tick the box <b>Add python.exe to PATH</b>.",
-        "Click <b>Install Now</b>, then <b>Yes</b>, wait, and click <b>Close</b> when it says <i>Setup was successful</i>."])
-h3("Program 2 of 4: Node.js")
-csteps(["Go to <b>nodejs.org</b> and click the button marked <b>LTS</b> (Recommended).",
-        "Open the downloaded file and click <b>Next</b> on every screen, tick <i>I accept the terms</i> once, then <b>Install</b> and <b>Finish</b>."])
-h3("Program 3 of 4: Git")
-csteps(["Go to <b>git-scm.com</b> and click <b>Download for Windows</b>.",
-        "Open the file and click <b>Next</b> on every screen until <b>Install</b>, then <b>Finish</b>."])
-h3("Program 4 of 4: MySQL (the database that stores all the data)")
-csteps(["Go to <b>dev.mysql.com/downloads/installer</b>. Click the <b>second, bigger download button</b> (the file name starts with mysql-installer-community and is about 400 MB).",
+       ["Browser", "Google Chrome or Microsoft Edge (the program you use to open websites)."],
+       ["ZIP file", "One file that holds a whole folder. You <b>Extract</b> it to get the folder back."]], [38, 132])
+h2c("17.1 What you need before you start")
+bl(["A <b>Windows 10 or 11</b> computer or laptop, and you must be allowed to install programs (an Administrator account). If Windows asks <i>Do you want to allow this app to make changes?</i> click <b>Yes</b>.",
+    "<b>Internet</b> for the first installation (about 1.5 GB of downloads), about <b>5 GB free disk space</b> and 4 GB memory (RAM).",
+    "The file <b>ClaimGuard_Client.zip</b> (about 7 MB) given by your supplier on a pen-drive or by email / link. No Git or GitHub account is needed.",
+    "A pen and paper: you will write down <b>two passwords</b> (MySQL in 17.2 and the admin password in 17.4)."])
+h2c("17.2 Install three free programs (one time only)")
+p("Install them in this order. In each installer click <b>Next</b> / <b>Install</b> and wait; do not change other options unless this guide says so.")
+h3("Program 1: Python 3.13")
+p("Python runs the ClaimGuard server and the AI. The newest Python on the website (3.15) is <b>too new</b> for ClaimGuard, so use version <b>3.13</b> (3.12 also works).")
+csteps(["Open the browser and type this address in the address bar at the top, then press Enter: <b>python.org/downloads/release/python-3130</b>",
+        "Scroll down to the table <b>Files</b> and click <b>Windows installer (64-bit)</b> (marked <i>Recommended</i>, 26.9 MB, Figure 17.1). The download starts. Open the downloaded file."])
+shot("s_python", "Figure 17.1: python.org, version 3.13.0. Click <b>Windows installer (64-bit)</b>.", 95)
+csteps(["<b>Very important:</b> on the first screen of the installer, at the bottom, <b>tick the box <i>Add python.exe to PATH</i></b>. Then click <b>Install Now</b>, click <b>Yes</b>, wait, and click <b>Close</b> when it says <i>Setup was successful</i>."])
+h3("Program 2: Node.js")
+csteps(["Go to <b>nodejs.org/en/download</b>. Under <i>Or get a prebuilt Node.js for Windows running a x64 architecture</i> click the green button <b>Windows Installer (.msi)</b> (Figure 17.2). Open the downloaded file.",
+        "Click <b>Next</b> on every screen (tick <i>I accept the terms</i> once), then <b>Install</b> and <b>Finish</b>."])
+shot("s_node", "Figure 17.2: nodejs.org. Use the green <b>Windows Installer (.msi)</b> button (the LTS version).", 95)
+h3("Program 3: MySQL (the database that stores all the data)")
+csteps(["Go to <b>dev.mysql.com/downloads/installer</b>. Click <b>Download</b> on the <b>second line</b>, the big file about 566 MB named <i>mysql-installer-community</i> (Figure 17.3). Do <b>not</b> use the first, small web file.",
         "On the next page click the small link <b>No thanks, just start my download</b>. Open the downloaded file.",
-        "Choose <b>Server only</b> and click <b>Next</b>, then <b>Execute</b>, wait until the tick appears, then <b>Next</b>.",
-        "Keep clicking <b>Next</b> until you reach the page <b>Accounts and Roles</b>. Type a password in <b>MySQL Root Password</b> and again in <b>Repeat Password</b>.",
-        "<b>WRITE THIS PASSWORD ON PAPER.</b> You need it in step 18.4. (Suggestion: a simple one you will remember, without spaces.)",
-        "Click <b>Next</b> until <b>Execute</b>, click <b>Execute</b>, wait, then click <b>Finish</b>. Leave the box <i>Start MySQL Server at System Startup</i> ticked."])
-tip("If the MySQL installer shows a message about missing <i>Visual C++</i> or <i>.NET</i>, click <b>Execute</b> or <b>Install</b> next to it and let it install first, then continue.")
-csteps(["<b>Restart the computer now</b> (Start menu, Power, Restart). This is required so that Windows finds the new programs."])
-h2c("18.3 Put the ClaimGuard folder on the computer")
-csteps(["Insert the pen-drive, or find the ZIP file you were given.",
-        "Create the folder <b>D:\\sithara</b> if you have a D drive; otherwise use <b>C:\\sithara</b>. (Open This PC, open the drive, right-click an empty space, choose New, then Folder, and name it <b>sithara</b>.)",
-        "If you have a ZIP file: right-click it, choose <b>Extract All</b>, choose the folder <b>sithara</b> and click <b>Extract</b>. If you have a pen-drive folder: copy everything inside it into <b>sithara</b>.",
-        "Open the <b>sithara</b> folder. You must see the folders <b>backend</b>, <b>frontend</b>, <b>database</b>, <b>docs</b> and three files <b>setup.bat</b>, <b>start.bat</b>, <b>stop.bat</b>. If you only see one more folder inside, open it: the files are in there, and <b>that</b> is your project folder."])
-warn("Do not keep the project in a folder inside <i>Downloads</i> or <i>Desktop</i> with a very long name, and do not put it in OneDrive. Use the short folder <b>sithara</b> as above.")
-h2c("18.4 First-time setup (double-click setup.bat)")
-csteps(["In the project folder, <b>double-click setup.bat</b>.",
-        "If Windows shows a blue box <i>Windows protected your PC</i>, click <b>More info</b>, then <b>Run anyway</b>. This is normal for a file made by the developer.",
-        "A black window opens and shows steps <b>[1/6]</b> to <b>[6/6]</b>. It prints a lot of text. <b>This is normal. Wait.</b> Steps 2 and 6 are slow (5 to 20 minutes each).",
-        "At step <b>[3/6]</b> it asks questions. For <i>MySQL host</i>, <i>port</i> and <i>user</i> just press <b>Enter</b> each time. For <i>MySQL password</i> <b>type the password from paper</b> and press Enter. (Nothing appears while you type: this is normal.)",
-        "At step <b>[5/6]</b> it asks <i>Create an admin / reviewer account now? (Y/N)</i>. Type <b>Y</b> and press Enter. Then answer: <b>Role</b>: type <b>admin</b>; <b>Full name</b>; <b>Email</b>; <b>Mobile</b>: 10 digits; <b>Password</b>: at least 10 characters with letters and numbers (nothing shows while typing). <b>Write the admin email and password on paper.</b>",
-        "When you see <b>Setup finished. Now double-click start.bat</b>, press any key. The window closes."])
-tip("You may run setup.bat again at any time; it never deletes data. If it stops with <b>[ERROR]</b>, read the message in the black window, find it in the table of 18.9, fix it and double-click setup.bat again.")
-h2c("18.5 Start the application (every day)")
-csteps(["Make sure the computer has been on for a minute (MySQL starts by itself).",
-        "<b>Double-click start.bat.</b> Two black windows open (<i>ClaimGuard Backend</i> and <i>ClaimGuard Frontend</i>). <b>Do not close them.</b>",
-        "After about 15 seconds the browser opens the page <b>http://localhost:5178</b> and you see the <b>ClaimGuard login page</b>.",
-        "If the page is blank or says it cannot be reached, wait 20 seconds and press the <b>F5</b> key. (The program needs a few seconds to wake up.)"])
-h2c("18.6 Use the application for the first time")
+        "Choose <b>Server only</b>, click <b>Next</b>, then <b>Execute</b>. Wait until each item shows a green tick, then <b>Next</b>.",
+        "Keep clicking <b>Next</b> (keep the default port 3306) until the page <b>Accounts and Roles</b>. Type a password in <b>MySQL Root Password</b> and again in <b>Repeat Password</b>.",
+        "<b>WRITE THIS PASSWORD ON PAPER.</b> Choose a simple one without spaces. You will type it in step 17.4.",
+        "Click <b>Next</b> until <b>Execute</b>, click <b>Execute</b>, wait, then <b>Finish</b>. Keep <i>Start the MySQL Server at System Startup</i> ticked."])
+shot("s_mysql", "Figure 17.3: dev.mysql.com. Click <b>Download</b> on the second line (about 566 MB).", 95)
+tip("If the MySQL installer asks you to install <i>Microsoft Visual C++</i> or <i>.NET</i> first, click <b>Execute</b> or <b>Install</b> beside it, let it finish, then continue.")
+csteps(["<b>Restart the computer now</b> (Start menu, Power, Restart). This is required so that Windows finds the new programs.",
+        "Check the installation: press <b>Windows + R</b>, type <b>cmd</b>, press Enter. In the black window type the two commands below, each followed by Enter. Each must print a version number (Figure 17.4). Python must be <b>3.12 or 3.13</b>."])
+S.append(Preformatted("python --version\nnode --version", CODE))
+shot("t_versions", "Figure 17.4: Version check (your numbers may differ a little). An error here means the program is not installed correctly: see 17.8.", 60)
+h2c("17.3 Put the ClaimGuard folder on the computer")
+csteps(["Create a folder named <b>sithara</b> directly on a drive, for example <b>D:\\sithara</b> (or <b>C:\\sithara</b> if there is no D drive). Open <b>This PC</b>, open the drive, right-click an empty space, choose <b>New</b>, then <b>Folder</b>, and type <b>sithara</b>.",
+        "Right-click <b>ClaimGuard_Client.zip</b>, choose <b>Extract All</b>, click <b>Browse</b>, choose the drive (D: or C:) and click <b>Extract</b>. The ZIP already contains a folder called <b>sithara</b>.",
+        "Open the folder <b>sithara</b>. You must see the folders <b>backend</b>, <b>frontend</b>, <b>database</b>, <b>docs</b> and the files <b>setup.bat</b>, <b>start.bat</b>, <b>stop.bat</b>. If you only see one more folder inside, the files are in that inner folder: that is your project folder."])
+warn("Keep the project in a short folder such as <b>D:\\sithara</b>. Do not put it in <i>OneDrive</i> or inside a folder with a very long name.")
+h2c("17.4 First-time setup: double-click setup.bat")
+p("This one file does all the work: it installs the Python packages, writes the settings file, <b>creates the database and all tables</b>, creates your administrator account and installs the web pages. Expect <b>15 to 30 minutes</b>; most of the time the window only shows download progress. This is normal.")
+csteps(["In the project folder <b>double-click setup.bat</b>. If a blue box says <i>Windows protected your PC</i>, click <b>More info</b> and then <b>Run anyway</b>.",
+        "A black window shows steps <b>[1/7]</b> and <b>[2/7]</b>: it installs the Python packages (Figure 17.5). <b>Wait</b>; it can take 5 to 15 minutes.",
+        "At <b>[3/7]</b> it asks for the MySQL details. For <i>host</i>, <i>port</i> and <i>user</i> just press <b>Enter</b>. For <i>MySQL password</i> <b>type the password from your paper</b> and press Enter. <b>Nothing appears while you type a password. This is normal.</b>"])
+shot("t_setup1", "Figure 17.5: Steps 1 to 3 of setup.bat. Only the MySQL password has to be typed.", 105)
+csteps(["Steps <b>[4/7]</b> and <b>[5/7]</b> create the database and the tables by themselves. Every line must end with <i>(applied N, already done 0)</i> (Figure 17.6). The word <b>ERROR</b> means a problem: see 17.8.",
+        "At <b>[6/7]</b> it asks <i>Create an admin / reviewer account now? (Y/N)</i>. Type <b>Y</b> and Enter. Answer: <b>Role</b>: type <b>admin</b>; your <b>name</b>; <b>email</b>; <b>mobile</b> (10 digits); <b>password</b> (at least 10 characters, letters and numbers; hidden while typing). <b>Write the admin email and password on paper.</b>",
+        "<b>[7/7]</b> installs the web pages (3 to 5 minutes). Messages about <i>vulnerabilities</i> or a <i>new npm version</i> are harmless: ignore them. When you see <b>Setup finished</b> (Figure 17.7), press any key. The window closes."])
+shot("t_setup2", "Figure 17.6: Steps 4 to 6. The database and its tables are created; then the admin account is made.", 105)
+shot("t_setup3", "Figure 17.7: Setup finished.", 65)
+tip("If setup.bat stops with <b>[ERROR]</b>, read the message in the black window, find it in 17.8, fix it and double-click setup.bat again. It is safe to repeat: it never deletes data.")
+h2c("17.5 Start the application (every day)")
+csteps(["Wait one minute after switching the computer on (MySQL starts by itself).",
+        "<b>Double-click start.bat.</b> Two black windows open: <i>ClaimGuard Backend</i> and <i>ClaimGuard Frontend</i> (Figures 17.8 and 17.9). <b>Do not close them</b> while you work.",
+        "After about 15 seconds your browser opens <b>http://localhost:5178</b> and shows the ClaimGuard sign-in page (Figure 17.10). If the page is blank or cannot be reached, wait 20 seconds and press <b>F5</b>."])
+shot("t_start", "Figure 17.8: The Backend window. <i>Application startup complete</i> means the server is ready.", 45)
+shot("t_start2", "Figure 17.9: The Frontend window. It shows the address <b>http://localhost:5178/</b>.", 45)
+shot("01_login", "Figure 17.10: The ClaimGuard sign-in page opened by start.bat.", 85)
+h2c("17.6 Use it for the first time")
 table([["Step", "What to do", "What you will see"],
-       ["1", "On the login page type the <b>admin email and password</b> you wrote down in 18.4, and click <b>Sign in</b>.", "The Administrator overview page with a menu on the left."],
-       ["2", "To act as a customer: click the round name at the top right, choose <b>Sign out</b>, then click <b>Register</b> and create a customer account (name, email, mobile, password).", "The customer dashboard."],
-       ["3", "Click <b>Family Members</b>, <b>My Policies</b> and add a policy (the form shows the coverage left). Then click <b>My Claims</b> and <b>Submit claim</b>.", "The claim appears in the list as Pending or Under Review."],
-       ["4", "Sign out, sign in as admin, click <b>Claims Review</b> and open the claim.", "The AI risk score, the reasons, and the Approve / Reject buttons."]], [14, 100, 56])
-p("The rest of this manual (chapters 2 to 5) explains every page.")
-h2c("18.7 Stop, and next time")
-bl(["<b>To stop:</b> double-click <b>stop.bat</b>. (Or close the two black windows.) Your data stays safe in MySQL.",
-    "<b>Next day:</b> only <b>start.bat</b> is needed. Do not run setup.bat again.",
-    "<b>Get the newest version</b> of the project: your supplier sends a new ZIP; copy it over the old files, but <b>do not delete</b> the folders <b>backend\\venv</b>, <b>frontend\\node_modules</b>, <b>backend\\uploads</b> and the file <b>backend\\.env</b>, then double-click setup.bat once.",
-    "<b>Download from GitHub instead of a ZIP:</b> open PowerShell, type <b>cd D:\\</b>, press Enter, then <b>git clone https://github.com/Sbt23s/sithara.git</b> and press Enter. The folder <b>sithara</b> is created. (If GitHub asks for a sign-in, the project is private: ask your supplier for access or for the ZIP.)"])
-h2c("18.8 Look after your data")
-bl(["All customers, policies, claims and settings are stored in the MySQL database on this computer. Uploaded bills are in <b>backend\\uploads</b>.",
-    "<b>Backup once a week:</b> copy the folder <b>backend\\uploads</b> to a pen-drive, and ask your supplier for the one-line database backup command (chapter 17.7).",
-    "Never delete the <b>backend\\.env</b> file: it holds the database password and the secret key.",
-    "Keep the admin password private. Create separate <b>reviewer</b> accounts for staff who check claims (Administrator guide, chapter 5)."])
-h2c("18.9 If something goes wrong")
+       ["1", "On the sign-in page type the <b>admin email and password</b> from your paper and click <b>Sign in</b>.", "The administrator overview with the menu on the left."],
+       ["2", "To try the customer side: click your name at the top right, choose <b>Sign out</b>, click <b>Register</b> and create a customer account.", "The customer dashboard."],
+       ["3", "Click <b>Family Members</b>, then <b>My Policies</b> and add a policy (the form shows the cover that is left). Click <b>My Claims</b>, then <b>Submit claim</b>; you may attach a bill picture (any picture type is accepted and saved as JPG).", "The claim appears in the list as <i>Pending</i> or <i>Under Review</i>."],
+       ["4", "Sign out, sign in as admin, click <b>Claims Review</b> and open the claim.", "The AI risk score, the reasons, and the Approve / Reject buttons (chapter 4)."]], [12, 106, 52])
+p("Chapters 2 to 5 explain every page. Sample bills and a sample policy document to practise with are in the folder <b>docs\\sample_documents</b>.")
+h2c("17.7 Stop, next time, and looking after your data")
+bl(["<b>To stop:</b> double-click <b>stop.bat</b>. It closes both windows and frees the ports. Your data stays safe in MySQL.",
+    "<b>Next day:</b> only <b>start.bat</b>. Do <b>not</b> run setup.bat again.",
+    "<b>Your data</b> is in the MySQL database on this computer; uploaded bills are in <b>backend\\uploads</b>. Once a week copy the folder <b>backend\\uploads</b> to a pen-drive and ask your supplier for the database backup command.",
+    "Never delete the file <b>backend\\.env</b>: it holds the database password and the secret key. Keep the admin password private; create separate <b>reviewer</b> accounts for staff who check claims (chapter 5).",
+    "<b>New version:</b> your supplier sends a new ZIP. Extract it over the old folder (choose <i>Replace the files</i>). Do <b>not</b> delete <b>backend\\venv</b>, <b>frontend\\node_modules</b>, <b>backend\\uploads</b> and <b>backend\\.env</b>. Then double-click setup.bat once."])
+h2c("17.8 If something goes wrong")
 table([["What you see", "What to do"],
-       ["Windows says <i>Windows protected your PC</i>", "Click <b>More info</b>, then <b>Run anyway</b>."],
-       ["<i>[ERROR] Python is not installed</i> or <i>version is not supported</i>", "Install Python 3.12 (18.2, program 1) and tick <b>Add python.exe to PATH</b>. Restart the computer. Double-click setup.bat again."],
-       ["<i>[ERROR] Node.js is not installed</i>", "Install Node.js LTS (program 2), restart the computer, run setup.bat again."],
-       ["<i>Access denied for user 'root'</i>", "The MySQL password you typed was wrong. Open the file <b>backend\\.env</b> with Notepad (right-click, Open with, Notepad), correct the line <b>DB_PASSWORD=...</b>, save, and run setup.bat (or start.bat) again."],
-       ["<i>Can't connect to MySQL server</i>", "MySQL is not running. Press <b>Windows + R</b>, type <b>services.msc</b>, press Enter, find <b>MySQL80</b>, right-click it and choose <b>Start</b>."],
-       ["The browser shows <i>This site can't be reached</i> or a blank page", "Check that the two black windows are still open. Wait 20 seconds and press <b>F5</b>. If a window shows red error lines, double-click <b>stop.bat</b> then <b>start.bat</b>."],
-       ["The page shows <i>Network Error</i> at login", "The backend window is closed or has stopped. Close everything with <b>stop.bat</b> and start again with <b>start.bat</b>."],
+       ["<i>Windows protected your PC</i>", "Click <b>More info</b>, then <b>Run anyway</b>."],
+       ["<i>[ERROR] Python is not installed</i>, or <i>python is not recognized</i>", "Install Python 3.13 (17.2) and tick <b>Add python.exe to PATH</b>. Restart the computer and double-click setup.bat again."],
+       ["<i>[ERROR] Your Python version is not supported</i>", "You installed a Python that is too new (3.14 or 3.15) or too old. Remove it in Settings, Apps, then install <b>3.13</b> as in 17.2 and run setup.bat again."],
+       ["<i>[ERROR] Node.js is not installed</i>", "Install Node.js (17.2), restart the computer, run setup.bat again."],
+       ["<i>MySQL refused the user name or password</i> / <i>Access denied for user 'root'</i>", "The MySQL password typed in step 3 was wrong. Open the file <b>backend\\.env</b> in Notepad (right-click, Open with, Notepad), correct the line <b>DB_PASSWORD=...</b>, save, and run setup.bat again."],
+       ["<i>Cannot connect to MySQL</i> / <i>Can't connect to MySQL server</i>", "MySQL is not running. Press <b>Windows + R</b>, type <b>services.msc</b>, Enter, find <b>MySQL80</b>, right-click it and choose <b>Start</b>."],
        ["<i>Port already in use</i> / <i>WinError 10013</i>", "An old copy is still running. Double-click <b>stop.bat</b>, wait 5 seconds, then <b>start.bat</b>. If it repeats, restart the computer."],
-       ["Setup stops during the long download", "Check the internet, then double-click setup.bat again. It continues where it stopped."],
-       ["The first bill upload is slow", "Normal for the first time (10 to 20 seconds)."],
+       ["The browser shows <i>This site can't be reached</i> or a blank page", "Check that the two black windows are open. Wait 20 seconds and press <b>F5</b>. If a window shows red error lines, double-click <b>stop.bat</b> then <b>start.bat</b>."],
+       ["<i>Network Error</i> on the sign-in page", "The Backend window is closed or stopped. Use <b>stop.bat</b> then <b>start.bat</b>."],
+       ["Setup stops during a long download", "Check the internet and double-click setup.bat again; it continues where it stopped."],
+       ["<i>MemoryError</i> or not enough disk space", "Close other programs and free at least 2 GB on drive C. Then run start.bat again."],
+       ["The first bill upload is slow", "Normal the first time (10 to 20 seconds)."],
        ["Anything else", "Take a <b>photo of the screen</b> including the black window text and send it to your supplier."]], [62, 108])
-tip("Quick summary to stick near the computer: <b>1. Double-click start.bat. 2. Wait for the browser. 3. Sign in. 4. When finished, double-click stop.bat.</b>")
+tip("Stick this summary near the computer: <b>1. Double-click start.bat. 2. Wait for the browser. 3. Sign in. 4. When finished, double-click stop.bat.</b>")
 
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 8); c.setFillColor(GREY)
-    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.5")
+    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.6")
     c.drawRightString(190 * mm, 10 * mm, "Page %d" % d.page); c.restoreState()
 
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=16 * mm, bottomMargin=17 * mm,
