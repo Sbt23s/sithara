@@ -4,7 +4,7 @@ Run:  python make_zip.py   (writes the ZIP next to the project folder)"""
 import os, zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(ROOT), "ClaimGuard_Client.zip")
-SKIP_DIRS = {"venv", "node_modules", "dist", "__pycache__", ".git", ".playwright-mcp", "tests", "manual_img", "uploads"}
+SKIP_DIRS = {"venv", "node_modules", "dist", "__pycache__", ".git", ".playwright-mcp", "tests", "manual_img", "uploads", "backups"}
 SKIP_FILES = {".env", "ml_rows.json", "build_manual.py", "api_run.log"}
 SKIP_EXT = {".pyc", ".log"}
 n = 0

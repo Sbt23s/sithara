@@ -3,7 +3,7 @@
 React 18 + Vite · Python FastAPI · MySQL · scikit-learn · RapidOCR
 
 ## Quick start on Windows
-1. Install Git, Python 3.12/3.13, Node.js 20+, MySQL 8. 2. `git clone https://github.com/Sbt23s/sithara.git`. 3. Double-click `setup.bat` (once), then `start.bat`; `stop.bat` stops it.
+1. Install Git, Python 3.12/3.13, Node.js 20+, MySQL 8. 2. `git clone https://github.com/Sbt23s/sithara.git`. 3. Double-click `setup.bat` (once), then `start.bat`; `stop.bat` stops it. Share with a client who has only a browser: `share.bat` (Tailscale, see manual Chapter 18); `backup.bat` saves database + uploads.
 
 ## 1. First-time setup (full step-by-step: User Manual chapter 17)
 ```

@@ -73,7 +73,7 @@ S.append(Spacer(1, 10))
 S.append(Paragraph("Intelligent Family Insurance Management, Claim Analysis and Fraud Risk Prediction System", B))
 S.append(Spacer(1, 18))
 table([["For", "Customers · Claim reviewers · Administrators · Project evaluators"],
-       ["Version", "1.6 · 22 December 2026"],
+       ["Version", "1.7 · 22 December 2026"],
        ["Technology", "React · Python FastAPI · MySQL · scikit-learn (machine learning) · RapidOCR"],
        ["Address", "Web application: http://localhost:5178 (API: http://localhost:8000)"]], [30, 140], head=False)
 S.append(Spacer(1, 16))
@@ -99,7 +99,8 @@ table([["Chapter", "What you will find"],
        ["14. New AI features (v1.2)", "Policy document reading (OCR) step by step, duplicate bill detection, claim description check, AI family insights + PDF, F1-score and confusion matrix, 'why this score' explanation, claim forecast, company verification history"],
        ["15. ML Model page: step by step", "Every card of the Admin > ML Model page explained and used step by step: live model, versions, F1 and confusion matrix, training from reviewer decisions and CSV, activate and rollback, simulator, monitor, forecast, auto-learning, what the numbers mean"],
        ["16. Input rules and error messages", "What every input box accepts, why a value is refused, and the exact message shown, for all pages"],
-       ["17. Installing and running on another computer", "Beginner step-by-step with pictures: three programs, ZIP, setup.bat (database created automatically), start.bat, first use, stop.bat, data care and a problem table"]], [45, 125])
+       ["17. Installing and running on another computer", "Beginner step-by-step with pictures: three programs, ZIP, setup.bat (database created automatically), start.bat, first use, stop.bat, data care and a problem table"],
+       ["18. Sharing with a client (browser only)", "Run the application on your laptop and let the client use it from a browser through Tailscale; share.bat, backups, restore and problems"]], [45, 125])
 pb()
 
 # =============================================================== 1
@@ -1057,9 +1058,43 @@ table([["What you see", "What to do"],
        ["Anything else", "Take a <b>photo of the screen</b> including the black window text and send it to your supplier."]], [62, 108])
 tip("Stick this summary near the computer: <b>1. Double-click start.bat. 2. Wait for the browser. 3. Sign in. 4. When finished, double-click stop.bat.</b>")
 
+# =============================================================== 18
+pb()
+h1("18. Sharing the application with a client (the client needs only a browser)")
+p("In this method ClaimGuard, the database and the uploaded bills stay on <b>your laptop</b>. The client installs <b>nothing</b>: they open one address in their browser. The two laptops are joined by <b>Tailscale</b>, a free private network. Nobody else on the internet can reach your laptop, and the traffic is encrypted.")
+warn("Your laptop must be <b>switched on, awake, connected to the internet and running share.bat</b> whenever the client uses the application. This is perfect for a demo, a trial or a viva. For real 24-hour use the application should be moved to a cloud server (ask your supplier).")
+h2c("18.1 One-time setup on YOUR laptop")
+csteps(["Complete Chapter 17 first, so that setup.bat and start.bat work on your laptop.",
+        "Go to <b>tailscale.com/download</b>, download <b>Tailscale for Windows</b>, install it and sign in with a Google or Microsoft account (free plan). A small Tailscale icon appears near the clock.",
+        "Open a command window (Windows + R, type <b>cmd</b>, Enter) and type <b>tailscale ip -4</b>. It prints an address like <b>100.101.102.103</b>. This is your private address.",
+        "Invite the client: open <b>login.tailscale.com/admin/machines</b>, click the three dots next to your laptop, choose <b>Share</b>, and send the link to the client's e-mail. (If the client has no Tailscale account they create a free one.)"])
+h2c("18.2 One-time setup on the CLIENT's computer")
+csteps(["Install <b>Tailscale</b> from tailscale.com/download and sign in with the account that received your invitation. Accept the shared laptop.",
+        "Nothing else. No Python, no Node.js, no MySQL."])
+h2c("18.3 Every time you want to show the application")
+csteps(["On your laptop open the ClaimGuard folder and <b>right-click share.bat, choose Run as administrator</b> (administrator is needed only to open the Windows firewall for the Tailscale network; it is done once).",
+        "Wait 2 to 3 minutes: it builds the web pages for your address, then opens two black windows, <i>ClaimGuard Backend</i> and <i>ClaimGuard Frontend</i>. <b>Do not close them.</b>",
+        "The first window prints the address for the client, for example <b>http://100.101.102.103:5178</b>. Send this address to the client.",
+        "The client opens the address in Chrome, Edge or Firefox and signs in. Everything they do is saved in the database on your laptop.",
+        "When finished, double-click <b>stop.bat</b>."])
+tip("Stop the laptop from sleeping: Settings, System, Power, set <i>Screen and sleep</i> to <b>Never</b> while the client is using the application. Keep the charger connected.")
+h2c("18.4 Backups (so that data is never lost)")
+bl(["Double-click <b>backup.bat</b>. It saves the whole database and all uploaded files into one ZIP file in the folder <b>backups</b> (name like <i>claimguard_backup_2026-12-22_2100.zip</i>). The 7 newest are kept.",
+    "For an automatic daily backup at 9 pm double-click <b>schedule_backup.bat</b> once (right-click, Run as administrator if Windows asks).",
+    "Copy the newest ZIP to a pen-drive or Google Drive once a week. A backup on the same laptop is lost if the laptop is lost.",
+    "<b>Restore:</b> open the ZIP, take <b>database.sql</b> and ask your supplier to load it with the mysql command, then copy the <b>uploads</b> folder back into <b>backend\\uploads</b>. This was tested on a spare database: users, policies and claims matched the original."])
+h2c("18.5 If something goes wrong")
+table([["What you see", "What to do"],
+       ["share.bat says <i>Tailscale is not installed or not signed in</i>", "Install Tailscale on your laptop and sign in (18.1), then run share.bat again."],
+       ["The client's page does not open", "Check that the client's Tailscale icon says <b>Connected</b>, that the two black windows are open on your laptop, and that the address starts with 100. Run share.bat as administrator once."],
+       ["The page opens but sign-in says <i>Network Error</i>", "The client used a different address from the one printed by share.bat. Use exactly that address (with :5178)."],
+       ["The address changed", "Run share.bat again and send the new address."],
+       ["Port already in use", "Double-click stop.bat, wait 5 seconds, run share.bat again."]], [62, 108])
+p("<b>Note:</b> the connection between two different laptops through Tailscale depends on both computers' internet and cannot be fully tested on one computer. Test it with the client 10 minutes before the real meeting.")
+
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 8); c.setFillColor(GREY)
-    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.6")
+    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.7")
     c.drawRightString(190 * mm, 10 * mm, "Page %d" % d.page); c.restoreState()
 
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=16 * mm, bottomMargin=17 * mm,
