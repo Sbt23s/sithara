@@ -28,6 +28,7 @@ async (page) => { const __R = []; try {
   ok('family: empty form shows 2 errors', (await page.locator('.modal .field-error').count()) === 2);
   await fill('full_name', 'Meena Kumar'); await pick('relation', 'Mother'); await fill('date_of_birth', '1960-05-10');
   await btn('Add member', '.modal'); ok('family: add Meena closes modal', await waitModalClosed());
+  await page.waitForSelector('text=Meena Kumar', { timeout: 6000 }).catch(() => {});
   ok('family: toast + card', (await toastText()).includes('added') && (await content()).includes('Meena Kumar') && (await content()).includes('66 yrs'), await content());
   await btn('+ Add member'); await page.waitForSelector('.modal'); await fill('full_name', 'Temp Person'); await pick('relation', 'Other'); await fill('date_of_birth', '2999-01-01');
   await btn('Add member', '.modal'); await page.waitForTimeout(300); ok('family: future DOB rejected', (await modal()).includes('cannot be in the future'));
