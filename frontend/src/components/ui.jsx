@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import BrandLoader from "./BrandLoader";
 
 // Small reusable building blocks. Every page uses these so the whole app looks the same.
@@ -74,11 +74,28 @@ export function Spinner({ label = "" }) {
 export function Field({ label, error, hint, digitsOnly, onChange, ...props }) {
     // digitsOnly: silently drops letters/spaces as the user types (mobile numbers, pin codes ...)
     const handle = digitsOnly && onChange ? (e) => { e.target.value = e.target.value.replace(/\D/g, ""); onChange(e); } : onChange;
+    const [show, setShow] = useState(false);
+    const isPw = props.type === "password";
+    const input = (
+        <input className={`input${error ? " input-error" : ""}${isPw ? " input-pw" : ""}`} aria-invalid={error ? "true" : undefined}
+               inputMode={digitsOnly ? "numeric" : props.inputMode} onChange={handle} {...props} type={isPw && show ? "text" : props.type} />
+    );
     return (
         <label className="field">
             <span className="field-label">{label}</span>
-            <input className={`input${error ? " input-error" : ""}`} aria-invalid={error ? "true" : undefined}
-                   inputMode={digitsOnly ? "numeric" : props.inputMode} onChange={handle} {...props} />
+            {isPw ? (
+                <span className="pw-wrap">
+                    {input}
+                    <button type="button" className="pw-toggle" aria-label={show ? "Hide password" : "Show password"} title={show ? "Hide password" : "Show password"}
+                            onClick={(e) => { e.preventDefault(); setShow((v) => !v); }}>
+                        {show ? (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        ) : (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        )}
+                    </button>
+                </span>
+            ) : input}
             {error ? <span className="field-error">{error}</span> : hint && <span className="field-hint">{hint}</span>}
         </label>
     );

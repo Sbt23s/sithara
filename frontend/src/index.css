@@ -775,3 +775,8 @@ label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-
 .contrib-bar { background: #eef1f6; height: 8px; border-radius: 4px; overflow: hidden; display: block; }
 .contrib-bar i { display: block; height: 100%; }
 .contrib-row .up { color: #b3261e; } .contrib-row .down { color: #1c7a43; }
+
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .input { width: 100%; padding-right: 44px; }
+.pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 6px; cursor: pointer; color: #64748b; display: flex; align-items: center; border-radius: 6px; }
+.pw-toggle:hover { color: #1d4ed8; background: #eff3ff; }
