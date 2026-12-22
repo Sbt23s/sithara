@@ -7,5 +7,7 @@ rem 2) make sure nothing is left listening on the ClaimGuard ports (8000 = backe
 for %%P in (8000 5178) do (
   for /f "tokens=5" %%I in ('netstat -ano ^| findstr /R /C:":%%P .*LISTENING"') do taskkill /PID %%I /T /F >nul 2>nul
 )
+taskkill /FI "WINDOWTITLE eq ClaimGuard Tunnel*" /T /F >nul 2>nul
+taskkill /IM cloudflared.exe /F >nul 2>nul
 echo Done. ClaimGuard is stopped.
 timeout /t 3 >nul

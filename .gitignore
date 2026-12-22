@@ -23,3 +23,6 @@ Thumbs.db
 .vscode/
 .idea/
 backups/
+tools_bin/
+public_link.txt
+frontend/distpub/
