@@ -1,5 +1,5 @@
 import { vEmail } from "../validators";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { errorText } from "../api";
@@ -8,7 +8,7 @@ import AuthShell from "../components/AuthShell";
 import BrandLoader from "../components/BrandLoader";
 import { Alert, Button, Field } from "../components/ui";
 
-// Demo accounts for development only (this box is not part of the production build).
+// Demo accounts: hard-coded for development only. In production the list comes from /demo-accounts.json, a file the site owner writes on the server (nothing secret is stored in the code).
 const DEMO_ACCOUNTS = [
     { label: "Customer", email: "ravi@test.com", password: "Test@1234" },
     { label: "Reviewer", email: "reviewer@claimguard.com", password: "review12345" },
@@ -16,6 +16,13 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function Login() {
+    const [demoList, setDemoList] = useState(import.meta.env.DEV ? DEMO_ACCOUNTS : []);
+    useEffect(() => {
+        if (import.meta.env.DEV) return;
+        fetch("/demo-accounts.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).then((d) => {
+            if (Array.isArray(d)) setDemoList(d.filter((a) => a && a.email && a.password).slice(0, 5).map((a) => ({ label: String(a.label || "Account"), email: String(a.email), password: String(a.password) })));
+        }).catch(() => {});
+    }, []);
     const { user, ready, login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -60,11 +67,11 @@ export default function Login() {
                 <Button type="submit" loading={loading}>Sign in</Button>
             </form>
 
-            {/* Development helper only: this box is NOT included in the production build */}
-            {import.meta.env.DEV && (
+            {/* Demo helper: always shown in development; in production only if the owner placed /demo-accounts.json on the server */}
+            {demoList.length > 0 && (
                 <div className="demo-box">
                     <div className="demo-title">Demo accounts (click to fill)</div>
-                    {DEMO_ACCOUNTS.map((a) => (
+                    {demoList.map((a) => (
                         <button type="button" key={a.email} className="demo-row"
                             onClick={() => { setError(""); setForm({ email: a.email, password: a.password }); }}>
                             <span><strong>{a.label}</strong><br />{a.email}</span>
