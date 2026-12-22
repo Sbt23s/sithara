@@ -73,7 +73,7 @@ S.append(Spacer(1, 10))
 S.append(Paragraph("Intelligent Family Insurance Management, Claim Analysis and Fraud Risk Prediction System", B))
 S.append(Spacer(1, 18))
 table([["For", "Customers · Claim reviewers · Administrators · Project evaluators"],
-       ["Version", "1.7 · 22 December 2026"],
+       ["Version", "1.8 · 22 December 2026"],
        ["Technology", "React · Python FastAPI · MySQL · scikit-learn (machine learning) · RapidOCR"],
        ["Address", "Web application: http://localhost:5178 (API: http://localhost:8000)"]], [30, 140], head=False)
 S.append(Spacer(1, 16))
@@ -162,6 +162,7 @@ bl(["Click the <b>bell</b> or <b>Notifications</b> to see messages: claim submit
     "Click a message to mark it read, or use <b>Mark all as read</b>. Use <b>Unread only</b> to filter."])
 shot("19_profile", "Figure 2.5: My Profile. Change your name, mobile number or password.", 95)
 steps(["Click your name at the top right (or <b>My Profile</b>).", "Change name or mobile and click <b>Save</b>. To change the password enter the current password, then the new one twice.",
+       "To change your <b>login email</b> (customers, reviewers and administrators can all do this): use the <b>Change email</b> box, type the new email and your current password, click <b>Change email</b>. Use the new email from the next sign-in. If e-mail sending is set up you receive a link to verify the new address.",
        "To leave, click the <b>sign-out icon</b> at the top right."])
 pb()
 
@@ -575,7 +576,7 @@ h1("11. Module-by-module analysis")
 p("This chapter checks each of the 10 modules of the project requirement against what was built. <b>Done</b> means implemented and tested. Anything not fully covered is stated openly with the reason.")
 table([["Module", "Requirement", "Where in ClaimGuard", "Status"],
        ["1. Registration and login", "New user, existing user, email and mobile verification, secure password, profile, forgot password",
-        "Register, Sign in, Forgot / Reset password, Verify email link, My Profile (change password). Passwords hashed, login rate-limited, sessions expire.",
+        "Register, Sign in, Forgot / Reset password, Verify email link, My Profile (change password and login email). Passwords hashed, login rate-limited, sessions expire.",
         "Done. <b>Mobile SMS OTP is not included</b>: it needs a paid SMS provider. The mobile number is stored and validated."],
        ["2. Family members", "Add / edit / delete, individual insurance, family summary, claim history, family dashboard",
         "Family Members, Dashboard, family PDF report. The account holder 'Self' cannot be deleted.", "Done. Data is shared only inside one account (no cross-account sharing feature)."],
@@ -1094,7 +1095,7 @@ p("<b>Note:</b> the connection between two different laptops through Tailscale d
 
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 8); c.setFillColor(GREY)
-    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.7")
+    c.drawString(20 * mm, 10 * mm, "ClaimGuard User Manual v1.8")
     c.drawRightString(190 * mm, 10 * mm, "Page %d" % d.page); c.restoreState()
 
 SimpleDocTemplate(OUT, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=16 * mm, bottomMargin=17 * mm,

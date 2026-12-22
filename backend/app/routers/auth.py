@@ -107,6 +107,37 @@ def change_password(d: PasswordIn, user=Depends(current_user)):
     return {"ok": True}
 
 
+class EmailChangeIn(BaseModel):
+    new_email: Email
+    current_password: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/change-email")
+def change_email(d: EmailChangeIn, user=Depends(current_user)):
+    """Every signed-in user (customer, reviewer, admin) can change their own login email. Needs the current password."""
+    row = query("SELECT email, full_name, password_hash FROM users WHERE id=%s", (user["id"],), one=True)
+    if not row or not verify_password(d.current_password, row["password_hash"]):
+        log_action(user["id"], "email_change_failed", "user", user["id"])
+        raise HTTPException(400, "Current password is incorrect")
+    new = d.new_email
+    if new == (row["email"] or "").lower():
+        raise HTTPException(400, "This is already your email address")
+    if query("SELECT id FROM users WHERE email=%s AND id<>%s", (new, user["id"]), one=True):
+        raise HTTPException(409, "This email is already used by another account")
+    old = row["email"]
+    smtp_on = bool(cfg.get("smtp_host"))
+    # With e-mail configured the new address must be confirmed by link; without it we cannot send a link, so keep it usable.
+    execute("UPDATE users SET email=%s, email_verified=%s WHERE id=%s", (new, 0 if smtp_on else 1, user["id"]))
+    log_action(user["id"], "email_changed", "user", user["id"], f"{old} -> {new}")
+    if smtp_on:
+        send_verification(user["id"], row["full_name"], new)
+        send_email(old, "Your ClaimGuard login email was changed",
+                   f"Hello {row['full_name']},\n\nThe login email of your ClaimGuard account was changed to {new}.\n"
+                   "If this was not you, contact the administrator immediately.")
+    return {"email": new, "email_verified": not smtp_on,
+            "message": "Email changed. Please open the link we sent to the new address to verify it." if smtp_on else "Email changed."}
+
+
 # ---------------------------------------------------------------- email verification
 class TokenIn(BaseModel):
     token: str = Field(min_length=10, max_length=200)
